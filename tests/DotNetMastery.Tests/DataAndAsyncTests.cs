@@ -59,13 +59,28 @@ public class DataAndAsyncTests
     }
 
     [Fact]
-    public async Task AsyncRules_Rule9_ShouldCancelGracefully()
+    public async Task AsyncRules_Rule9_ShouldPropagateCancellationException()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel(); // Pre-cancelled
 
-        bool completed = await AsyncRulesDemo.Rule9_CancellableWorkAsync(cts.Token);
+        // Idiomatic .NET: cancellation propagates via OperationCanceledException
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            AsyncRulesDemo.Rule9_CancellableWorkAsync(cts.Token));
+
+        // Boundary pattern translates cancellation to false safely
+        bool completed = await AsyncRulesDemo.Rule9_TryExecuteWithCancellationBoundaryAsync(cts.Token);
         Assert.False(completed);
+    }
+
+    [Fact]
+    public async Task AsyncRules_Rule10_BoundedParallelLoop_ShouldProcessAllItems()
+    {
+        var inputIds = new[] { 1, 2, 3, 4, 5, 6 };
+        var results = await AsyncRulesDemo.Rule10_ParallelLoopBoundedAsync(inputIds, maxDegreeOfParallelism: 3);
+
+        Assert.Equal(6, results.Count);
+        Assert.Equal([2, 4, 6, 8, 10, 12], results);
     }
 
     [Fact]

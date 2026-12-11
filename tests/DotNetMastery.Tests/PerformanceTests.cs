@@ -47,7 +47,7 @@ public class PerformanceTests
     }
 
     [Fact]
-    public void SpanParsing_ShouldYieldIdenticalResultsToSubstring_WithZeroAllocationParsing()
+    public void SpanParsing_ShouldYieldIdenticalResultsToSubstring_WithReducedAllocationParsing()
     {
         string rawLog = "LOG_2026-05-27_ACTIVE";
 

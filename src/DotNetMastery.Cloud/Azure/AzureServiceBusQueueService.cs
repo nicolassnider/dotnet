@@ -5,8 +5,12 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Azure;
 
 /// <summary>
-/// Demonstrates Azure Service Bus queue & topic messaging (Azure.Messaging.ServiceBus SDK).
-/// Supports enterprise messaging, sessions, dead-lettering, duplicate detection, and transactions.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates Azure Service Bus queue &amp; topic messaging patterns.
+/// <para>
+/// <b>NOTE:</b> This is an in-memory test double using concurrent queues for offline testing.
+/// In production, use the official <c>Azure.Messaging.ServiceBus</c> SDK (<c>ServiceBusClient</c>, <c>ServiceBusSender</c>, <c>ServiceBusProcessor</c>).
+/// </para>
 /// </summary>
 public class AzureServiceBusQueueService : IMessageQueueService
 {
@@ -59,9 +63,13 @@ public class AzureServiceBusQueueService : IMessageQueueService
 }
 
 /// <summary>
-/// Demonstrates Azure passwordless identity using Azure AD / Entra ID Managed Identity
-/// and the DefaultAzureCredential token resolution chain:
-/// Environment -> Workload Identity -> Managed Identity -> Visual Studio / Azure CLI -> InteractiveBrowser.
+/// [Educational Simulated Token Service]
+/// Simulates Azure passwordless identity using Azure AD / Entra ID Managed Identity
+/// and the DefaultAzureCredential token resolution chain.
+/// <para>
+/// <b>NOTE:</b> Returns a simulated mock token for offline architectural demonstration.
+/// In production, use <c>Azure.Identity.DefaultAzureCredential</c> with real Azure Managed Identity.
+/// </para>
 /// </summary>
 public class AzureManagedIdentityService : ICloudIdentityService
 {

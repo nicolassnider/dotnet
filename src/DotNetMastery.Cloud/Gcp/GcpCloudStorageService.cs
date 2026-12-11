@@ -4,10 +4,13 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Gcp;
 
 /// <summary>
-/// Demonstrates Google Cloud Storage (GCS) client patterns (corresponding to Google.Cloud.Storage.V1).
-/// In GCP, objects reside in globally-named Buckets with Cloud IAM fine-grained or uniform access control.
-/// Standard auth in .NET: Google Application Default Credentials (ADC) via GOOGLE_APPLICATION_CREDENTIALS
-/// or GKE Workload Identity.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates Google Cloud Storage (GCS) client patterns (Google.Cloud.Storage.V1).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory simulation (test double) using a concurrent dictionary for offline demonstrations.
+/// In production, use the official <c>Google.Cloud.Storage.V1</c> package (<c>StorageClient</c>)
+/// with Google Application Default Credentials (ADC) or GKE Workload Identity.
+/// </para>
 /// </summary>
 public class GcpCloudStorageService : IBlobStorageService
 {

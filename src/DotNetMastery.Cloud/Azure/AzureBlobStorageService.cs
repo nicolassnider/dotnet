@@ -4,8 +4,15 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Azure;
 
 /// <summary>
-/// Demonstrates Azure Blob Storage client patterns (corresponding to Azure.Storage.Blobs SDK).
-/// In Azure, storage is organized as: Storage Account -> Blob Container -> Block/Append/Page Blob.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates Azure Blob Storage client patterns (corresponding to Azure.Storage.Blobs SDK).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory test double designed for offline architectural demonstration and testing.
+/// It uses a <see cref="ConcurrentDictionary{TKey,TValue}"/> to simulate storage operations and returns canonical
+/// Azure Blob Storage URIs without requiring live Azure subscriptions, connection strings, or network connectivity.
+/// In production, replace this fake with an adapter wrapping <c>Azure.Storage.Blobs.BlobServiceClient</c>.
+/// </para>
+/// In Azure, storage is organized as: Storage Account -&gt; Blob Container -&gt; Block/Append/Page Blob.
 /// Recommended auth: DefaultAzureCredential (Entra ID) rather than account connection strings.
 /// </summary>
 public class AzureBlobStorageService : IBlobStorageService

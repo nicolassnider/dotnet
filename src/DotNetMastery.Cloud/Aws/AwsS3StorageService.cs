@@ -4,9 +4,13 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Aws;
 
 /// <summary>
-/// Demonstrates AWS Simple Storage Service (S3) client patterns (corresponding to AWSSDK.S3).
-/// In AWS, objects are stored in Buckets identified by S3 keys, with optional versioning and lifecycle policies.
-/// Best practice in .NET: Register AWSSDK via AddAWSService&lt;IAmazonS3&gt;() and use IAM Roles.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates AWS Simple Storage Service (S3) client patterns.
+/// <para>
+/// <b>NOTE:</b> This is an in-memory test double using a concurrent dictionary to simulate S3 buckets and keys.
+/// It returns standard S3 virtual-hosted URIs for demonstration.
+/// In production, use the official <c>AWSSDK.S3</c> package (<c>IAmazonS3</c>) with IAM roles or IRSA in Kubernetes.
+/// </para>
 /// </summary>
 public class AwsS3StorageService : IBlobStorageService
 {

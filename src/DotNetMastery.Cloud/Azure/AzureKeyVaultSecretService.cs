@@ -4,10 +4,13 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Azure;
 
 /// <summary>
-/// Demonstrates Azure Key Vault secret management client patterns (Azure.Security.KeyVault.Secrets SDK).
-/// Key Vault provides hardware security module (HSM) backed secret, key, and certificate storage.
-/// In .NET applications, Key Vault can also be plugged directly into IConfiguration via
-/// builder.Configuration.AddAzureKeyVault(new Uri(vaultUri), new DefaultAzureCredential());
+/// [Educational In-Memory Fake / Mock]
+/// Simulates Azure Key Vault secret management client patterns (Azure.Security.KeyVault.Secrets SDK).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory simulation (test double) for offline demonstrations.
+/// In production, use <c>Azure.Security.KeyVault.Secrets.SecretClient</c> or plug directly into <c>IConfiguration</c>
+/// via <c>builder.Configuration.AddAzureKeyVault(new Uri(vaultUri), new DefaultAzureCredential());</c>.
+/// </para>
 /// </summary>
 public class AzureKeyVaultSecretService : ISecretManagerService
 {

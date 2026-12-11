@@ -54,8 +54,13 @@ public static class AsyncRulesDemo
     // ==========================================
 
     /// <summary>
-    /// ✅ Rule 4: Asynchronous I/O operations already yield thread execution via completion ports.
-    /// Wrapping them in Task.Run wastes a thread-pool thread just to await another thread.
+    /// ✅ Rule 4: Asynchronous I/O operations already yield thread execution via OS I/O completion ports (IOCP).
+    /// Wrapping true async I/O in Task.Run wastes a thread-pool thread just to await another thread.
+    /// <para>
+    /// <b>Note on Demo:</b> In this demo, <see cref="Task.Delay(int)"/> acts as a lightweight asynchronous timer.
+    /// In production code, true async I/O refers to hardware/network operations like <c>HttpClient.SendAsync()</c>,
+    /// <c>FileStream.ReadAsync()</c>, or <c>DbCommand.ExecuteReaderAsync()</c>.
+    /// </para>
     /// </summary>
     public static async Task<string> Rule4_DirectAsyncIoAsync()
     {
@@ -139,38 +144,81 @@ public static class AsyncRulesDemo
     }
 
     // ==========================================
-    // Rule 9: Pass CancellationToken to long-running operations
+    // Rule 9: Pass CancellationToken to long-running operations & propagate cancellation
     // ==========================================
 
     /// <summary>
-    /// ✅ Rule 9: Propagate CancellationToken to allow graceful cancellation and responsive resource cleanup.
+    /// ✅ Rule 9: Propagate CancellationToken to allow responsive resource cleanup.
+    /// <para>
+    /// <b>Idiomatic .NET Cancellation Rule:</b> In asynchronous methods, cancellation should naturally propagate
+    /// via <see cref="OperationCanceledException"/> (or <see cref="TaskCanceledException"/>).
+    /// Do NOT swallow cancellation exceptions at lower library levels, as this hides cancellation status from orchestrators.
+    /// Only top-level execution boundaries (e.g., background message loops or API controllers) should catch and translate it.
+    /// </para>
     /// </summary>
     public static async Task<bool> Rule9_CancellableWorkAsync(CancellationToken cancellationToken)
     {
+        // Cancellation tokens should be passed to downstream asynchronous methods.
+        // If cancelled, Task.Delay throws OperationCanceledException directly to signal cancellation.
+        await Task.Delay(500, cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// Demonstrates catching <see cref="OperationCanceledException"/> strictly at an execution boundary
+    /// (such as a worker loop) to translate cancellation into a clean boolean exit flag.
+    /// </summary>
+    public static async Task<bool> Rule9_TryExecuteWithCancellationBoundaryAsync(CancellationToken cancellationToken)
+    {
         try
         {
-            await Task.Delay(500, cancellationToken);
-            return true;
+            return await Rule9_CancellableWorkAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
+            // Handled cleanly at the boundary
             return false;
         }
     }
 
     // ==========================================
-    // Rule 10: Avoid sequential await in loops for independent operations
+    // Rule 10: Avoid sequential await in loops; throttle concurrency when needed
     // ==========================================
 
     /// <summary>
-    /// ✅ Rule 10: Instead of awaiting each iteration sequentially, launch all tasks concurrently
-    /// and await with Task.WhenAll.
+    /// ✅ Rule 10: Instead of awaiting each iteration sequentially, launch independent operations concurrently.
+    /// <para>
+    /// <b>Caution on Unbounded Concurrency:</b> <see cref="Task.WhenAll(IEnumerable{Task})"/> is ideal for small,
+    /// bounded sets of operations. However, launching thousands of tasks at once without limits can exhaust database
+    /// connection pools, socket handles, or memory. For large or dynamic collections, use bounded concurrency via
+    /// <see cref="Parallel.ForEachAsync{TSource}(IEnumerable{TSource}, ParallelOptions, Func{TSource, CancellationToken, ValueTask})"/>.
+    /// </para>
     /// </summary>
     public static async Task<List<int>> Rule10_ParallelLoopAsync(IEnumerable<int> ids)
     {
         var tasks = ids.Select(FetchNumberAsync);
         int[] results = await Task.WhenAll(tasks);
         return results.ToList();
+    }
+
+    /// <summary>
+    /// Demonstrates bounded concurrency with <see cref="Parallel.ForEachAsync{TSource}"/> to avoid exhausting downstream resources.
+    /// </summary>
+    public static async Task<List<int>> Rule10_ParallelLoopBoundedAsync(IEnumerable<int> ids, int maxDegreeOfParallelism = 4)
+    {
+        var results = new System.Collections.Concurrent.ConcurrentBag<int>();
+        var options = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = maxDegreeOfParallelism
+        };
+
+        await Parallel.ForEachAsync(ids, options, async (id, ct) =>
+        {
+            int calculated = await FetchNumberAsync(id);
+            results.Add(calculated);
+        });
+
+        return results.OrderBy(x => x).ToList();
     }
 
     // ==========================================

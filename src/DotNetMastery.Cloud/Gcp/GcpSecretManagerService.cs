@@ -5,8 +5,12 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Gcp;
 
 /// <summary>
-/// Demonstrates Google Cloud Secret Manager client patterns (Google.Cloud.SecretManager.V1).
-/// Secrets are referenced via resource paths: projects/{project}/secrets/{secret}/versions/{version|latest}.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates Google Cloud Secret Manager client patterns (Google.Cloud.SecretManager.V1).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory test double using a concurrent dictionary.
+/// In production, use the official <c>Google.Cloud.SecretManager.V1</c> package (<c>SecretManagerServiceClient</c>).
+/// </para>
 /// </summary>
 public class GcpSecretManagerService : ISecretManagerService
 {
@@ -36,8 +40,12 @@ public class GcpSecretManagerService : ISecretManagerService
 }
 
 /// <summary>
-/// Demonstrates Google Cloud Pub/Sub messaging client patterns (Google.Cloud.PubSub.V1).
-/// Decouples services producing events (Topics) from services processing events (Subscriptions).
+/// [Educational In-Memory Fake / Mock]
+/// Simulates Google Cloud Pub/Sub messaging client patterns (Google.Cloud.PubSub.V1).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory test double using concurrent queues.
+/// In production, use the official <c>Google.Cloud.PubSub.V1</c> package (<c>PublisherClient</c>, <c>SubscriberClient</c>).
+/// </para>
 /// </summary>
 public class GcpPubSubQueueService : IMessageQueueService
 {
@@ -90,8 +98,12 @@ public class GcpPubSubQueueService : IMessageQueueService
 }
 
 /// <summary>
-/// Demonstrates Google Cloud Workload Identity Federation (ADC).
-/// Allows GKE pods or Cloud Run services to impersonate Google Service Accounts without private keys.
+/// [Educational Simulated Token Service]
+/// Simulates Google Cloud Workload Identity Federation (ADC).
+/// <para>
+/// <b>NOTE:</b> Returns a simulated mock token for offline demonstration.
+/// In production, use Google Application Default Credentials with Workload Identity.
+/// </para>
 /// </summary>
 public class GcpWorkloadIdentityService : ICloudIdentityService
 {

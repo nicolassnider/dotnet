@@ -43,6 +43,34 @@ public class SecurityTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public void PasswordHasher_ShouldRejectMalformedData_WithoutThrowing()
+    {
+        string validPassword = "SafePassword123!";
+
+        // Malformed formats
+        Assert.False(PasswordHasher.VerifyPassword(validPassword, "invalid_no_dots"));
+        Assert.False(PasswordHasher.VerifyPassword(validPassword, "100000.not_base64!!!.also_not_base64"));
+        Assert.False(PasswordHasher.VerifyPassword(validPassword, "100000.."));
+        Assert.False(PasswordHasher.VerifyPassword(validPassword, ""));
+    }
+
+    [Fact]
+    public void PasswordHasher_ShouldEnforceIterationSecurityBounds()
+    {
+        string password = "StrongPassword2026!";
+
+        // Too few iterations (< 50,000)
+        Assert.Throws<ArgumentOutOfRangeException>(() => PasswordHasher.HashPassword(password, iterations: 10_000));
+
+        // Too many iterations (> 1,000,000 - CPU DoS risk)
+        Assert.Throws<ArgumentOutOfRangeException>(() => PasswordHasher.HashPassword(password, iterations: 2_000_000));
+
+        // Tampered hash with 10 million iterations should be rejected by VerifyPassword without computing
+        string fakeDosHash = "10000000." + Convert.ToBase64String(new byte[16]) + "." + Convert.ToBase64String(new byte[32]);
+        Assert.False(PasswordHasher.VerifyPassword(password, fakeDosHash));
+    }
+
+    [Fact]
     public void Owasp_SsrfProtection_ShouldBlockInternalAndMetadataIps()
     {
         // Block non-https
@@ -60,8 +88,31 @@ public class SecurityTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://192.168.1.100/router"));
         Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://172.20.0.1/status"));
 
+        // Block Carrier-Grade NAT (RFC 6598: 100.64.0.0/10)
+        Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://100.64.0.1/status"));
+
+        // Block IPv6 Loopback, ULA (fc00::/7), and Link-Local (fe80::/10)
+        Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://[::1]/"));
+        Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://[fc00::1]/service"));
+        Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://[fe80::1]/metadata"));
+
+        // Block IPv4-mapped IPv6 loopback
+        Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://[::ffff:127.0.0.1]/"));
+
         // Allow legitimate public HTTPS domains
         Assert.True(OwaspMitigations.IsSafeOutboundUrl("https://api.github.com/users"));
+    }
+
+    [Fact]
+    public void Owasp_SsrfProtection_ShouldEnforceAllowlist_WhenSpecified()
+    {
+        string[] allowlist = ["api.partner.com", "hooks.slack.com"];
+
+        Assert.True(OwaspMitigations.IsSafeOutboundUrl("https://api.partner.com/v1/orders", allowlist));
+        Assert.True(OwaspMitigations.IsSafeOutboundUrl("https://hooks.slack.com/services/xxx", allowlist));
+
+        // Even though github.com is public, it's not on the allowlist
+        Assert.False(OwaspMitigations.IsSafeOutboundUrl("https://github.com/login", allowlist));
     }
 
     [Fact]
@@ -114,6 +165,13 @@ public class SecurityTests : IClassFixture<WebApplicationFactory<Program>>
 
         var principal = _jwtService.ValidateToken(expiredToken);
         Assert.Null(principal);
+    }
+
+    [Fact]
+    public void JwtTokenService_ShouldEnforceMinimum256BitKey()
+    {
+        // Keys with fewer than 32 bytes (256 bits) must be rejected for HMAC-SHA256 security
+        Assert.Throws<ArgumentException>(() => new JwtTokenService(secretKey: "too-short-key"));
     }
 
     [Fact]

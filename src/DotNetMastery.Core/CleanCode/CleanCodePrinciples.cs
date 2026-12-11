@@ -48,18 +48,19 @@ public static class CleanCodePrinciples
     // ==========================================
 
     /// <summary>
-    /// "Clever" one-liner style that is hard to read, debug, and maintain.
+    /// "Clever" dense style that is hard to read, debug, and maintain.
+    /// Functionally identical to <see cref="ParseErrorsMaintainable"/>, but prioritizes terse brevity over clarity.
     /// </summary>
     public static List<string> ParseErrorsClever(string rawLogData)
     {
-        // ❌ Cryptic variable names, raw string splitting, poor readability
+        // ❌ Cryptic variable names, raw string indexing inlined in a loop, poor readability
         var res = new List<string>();
         var s = rawLogData.Split(';', StringSplitOptions.RemoveEmptyEntries);
         for (int i = 0; i < s.Length; i++)
         {
-            if (s[i].Contains("ERR:") && !s[i].Contains("IGNORED"))
+            if (s[i].StartsWith("ERR:", StringComparison.OrdinalIgnoreCase) && !s[i].Contains("IGNORED", StringComparison.OrdinalIgnoreCase))
             {
-                res.Add(s[i].Replace("ERR:", "").Trim());
+                res.Add(s[i]["ERR:".Length..].Trim());
             }
         }
         return res;
@@ -67,6 +68,7 @@ public static class CleanCodePrinciples
 
     /// <summary>
     /// Maintainable, self-documenting implementation with dedicated domain methods.
+    /// Functionally identical to <see cref="ParseErrorsClever"/>, but expressive and easily testable.
     /// </summary>
     public static List<string> ParseErrorsMaintainable(string rawLogData)
     {

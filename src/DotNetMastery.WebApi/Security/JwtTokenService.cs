@@ -8,25 +8,45 @@ namespace DotNetMastery.WebApi.Security;
 /// <summary>
 /// Handles OAuth 2.0 / OpenID Connect JSON Web Token (JWT) generation and validation.
 /// Implements standard claims (sub, email, role, jti, exp) and strict signature verification.
+/// <para>
+/// <b>SECURITY NOTE:</b> The default signing key provided is strictly for local testing, demo,
+/// and educational exercises. In production, never hardcode cryptographic keys; inject them via
+/// configuration backed by a secure secret store such as Azure Key Vault, AWS Secrets Manager,
+/// or Google Cloud Secret Manager. Keys for HMAC-SHA256 must be at least 256 bits (32 bytes).
+/// </para>
 /// </summary>
 public class JwtTokenService
 {
     public const string DefaultIssuer = "DotNetMastery.IdP";
     public const string DefaultAudience = "DotNetMastery.Api";
 
-    // 256-bit symmetric key for HMAC-SHA256 signing (in production, retrieved from Azure Key Vault or AWS Secrets Manager)
+    /// <summary>
+    /// Insecure fixed signing key used exclusively for local demonstration and automated testing.
+    /// </summary>
+    public const string InsecureDevelopmentSigningKey = "DotNetMasterySuperSecretKeyForJwtAuthentication2026!";
+
     private readonly SymmetricSecurityKey _signingKey;
     private readonly string _issuer;
     private readonly string _audience;
 
     public JwtTokenService(
-        string secretKey = "DotNetMasterySuperSecretKeyForJwtAuthentication2026!",
+        string secretKey = InsecureDevelopmentSigningKey,
         string issuer = DefaultIssuer,
         string audience = DefaultAudience)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(secretKey);
+
+        byte[] keyBytes = Encoding.UTF8.GetBytes(secretKey);
+        if (keyBytes.Length < 32)
+        {
+            throw new ArgumentException(
+                $"JWT signing key must be at least 256 bits (32 bytes) for HMAC-SHA256 security. Provided: {keyBytes.Length} bytes.",
+                nameof(secretKey));
+        }
+
         _issuer = issuer;
         _audience = audience;
-        _signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+        _signingKey = new SymmetricSecurityKey(keyBytes);
     }
 
     public SymmetricSecurityKey SigningKey => _signingKey;

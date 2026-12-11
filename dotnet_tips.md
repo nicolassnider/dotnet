@@ -64,16 +64,24 @@ Colección consolidada de conceptos, buenas prácticas y preguntas frecuentes de
 
 ## Conceptos Básicos de C#
 
-### Stack vs Heap
+### Stack vs Heap y Mito de Ubicación
 
-**Stack:** memoria LIFO (Last-In, First-Out) para variables locales y value types. Automáticamente libera memoria cuando la variable sale del scope.
+**Stack:** memoria LIFO (Last-In, First-Out) asignada por hilo para el flujo de ejecución de métodos. Automáticamente libera su espacio cuando el método o frame sale del scope.
 
-**Heap:** memoria compartida donde viven los objetos (reference types). Requiere Garbage Collection para limpiar referencias no usadas.
+**Heap:** memoria gestionada (Managed Heap) donde residen los objetos que requieren ciclo de vida dinámico. Es administrada por el Garbage Collector (GC).
+
+> [!NOTE]
+> **Mito común:** *"Los value types siempre van en el Stack y los reference types en el Heap"*.
+> **Realidad:** La ubicación física de un value type depende de su contexto de declaración y del JIT:
+> - **Stack / Registros de CPU:** Variables locales de métodos síncronos no capturados.
+> - **Heap:** Campos de una clase (`class`), structs dentro de arrays (`T[]`), tipos por valor boxeados (`object o = 42;`), variables capturadas por lambdas/closures, y variables locales en métodos `async` o iteradores (`yield`) que son elevadas a la máquina de estados generada por el compilador.
+>
+> La diferencia arquitectónica **garantizada** por el lenguaje C# es la **semántica de copia** (copia del valor frente a copia de la referencia).
 
 ```csharp
-int age = 30;                          // Stack: value type
-Person person = new Person();          // Stack: referencia; Heap: objeto
-string name = "John";                  // Stack: referencia; Heap: string
+int age = 30;                          // Variable local: Stack o registro de CPU
+Person person = new Person();          // person: referencia en Stack; objeto Person en Heap
+string name = "John";                  // name: referencia en Stack; contenido del string en Heap
 ```
 
 ---
@@ -82,10 +90,10 @@ string name = "John";                  // Stack: referencia; Heap: string
 
 | Característica | Value Type | Reference Type |
 |---|---|---|
-| **Dónde viven** | Stack | Stack (referencia) + Heap (objeto) |
-| **Copia** | Copia el valor completo | Copia la referencia (puntero) |
-| **Predeterminado** | `struct`, `int`, `bool`, `enum` | `class`, `string`, `array`, `delegate` |
-| **Pasar a método** | Se copia el valor | Se copia la referencia (misma instancia) |
+| **Dónde viven** | Depende del contexto (Stack/registros si es local; Heap si es campo de clase, closure, async o array) | Puntero/referencia en Stack o como campo; objeto en Heap |
+| **Semántica de copia** | Copia el valor completo (duplica el estado) | Copia únicamente la referencia (puntero a la misma instancia) |
+| **Tipos comunes** | `struct`, `int`, `double`, `bool`, `enum` | `class`, `string`, `array`, `delegate`, `record class` |
+| **Pasar a método** | Se copia el valor (salvo modificador `ref`/`in`/`out`) | Se copia la referencia (apunta al mismo objeto subyacente) |
 
 ```csharp
 // Value Type

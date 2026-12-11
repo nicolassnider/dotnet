@@ -1,27 +1,33 @@
 namespace DotNetMastery.Performance.Span;
 
 /// <summary>
-/// Demonstrates high-performance zero-allocation parsing with Span&lt;T&gt; and AsSpan()
-/// compared to Substring().
-/// Substring creates new string objects on the managed heap on every call.
-/// AsSpan provides a window over existing memory without copying or allocating.
+/// Demonstrates high-performance memory optimization using <see cref="ReadOnlySpan{T}"/> and <see cref="MemoryExtensions.AsSpan(string)"/>
+/// compared to <see cref="string.Substring(int)"/>.
+/// <para>
+/// <b>Allocation Nuances:</b>
+/// <list type="bullet">
+///   <item><description><c>Substring</c> creates new heap string instances for every extracted slice, multiplying transient GC pressure.</description></item>
+///   <item><description><c>ParseWithSpan</c> eliminates intermediate transient string allocations for numeric parsing (<see cref="int.Parse(ReadOnlySpan{char})"/>), but still allocates the final <see cref="ParsedLogEntry"/> record and the retained status string.</description></item>
+///   <item><description><c>IsActiveStatusWithSpan</c> demonstrates true zero-allocation inspection using <see cref="MemoryExtensions.SequenceEqual{T}"/> directly over existing memory.</description></item>
+/// </list>
+/// </para>
 /// </summary>
 public static class SpanParsingDemo
 {
     public record ParsedLogEntry(int Year, int Month, int Day, string Status);
 
     /// <summary>
-    /// ❌ Legacy Substring approach: allocates 4 new heap strings per parsed line.
-    /// In high-throughput scenarios, this causes significant GC pressure.
+    /// ❌ Substring approach: allocates 4 intermediate heap strings per parsed line (year, month, day, status),
+    /// plus the result record. In high-throughput streaming or logging, this causes significant GC pressure.
     /// Format: "LOG_YYYY-MM-DD_STATUS" (e.g., "LOG_2026-05-27_ACTIVE")
     /// </summary>
     public static ParsedLogEntry ParseWithSubstring(string rawLog)
     {
-        // ❌ Creates multiple heap strings
-        string yearStr = rawLog.Substring(4, 4);   // Allocates "2026"
-        string monthStr = rawLog.Substring(9, 2);  // Allocates "05"
-        string dayStr = rawLog.Substring(12, 2);   // Allocates "27"
-        string statusStr = rawLog.Substring(15);   // Allocates "ACTIVE"
+        // ❌ Creates 4 heap strings: "2026", "05", "27", "ACTIVE"
+        string yearStr = rawLog.Substring(4, 4);
+        string monthStr = rawLog.Substring(9, 2);
+        string dayStr = rawLog.Substring(12, 2);
+        string statusStr = rawLog.Substring(15);
 
         int year = int.Parse(yearStr);
         int month = int.Parse(monthStr);
@@ -31,12 +37,13 @@ public static class SpanParsingDemo
     }
 
     /// <summary>
-    /// ✅ Modern AsSpan approach: zero string allocations for numeric parsing.
-    /// Slices memory views with ReadOnlySpan&lt;char&gt;.
+    /// ✅ Reduced-allocation approach: eliminates intermediate transient string allocations for numeric parsing.
+    /// Uses slices with <see cref="ReadOnlySpan{char}"/>.
+    /// Note: Materializes only the final record and the persisted status string.
     /// </summary>
     public static ParsedLogEntry ParseWithSpan(string rawLog)
     {
-        // ✅ ReadOnlySpan<char> creates a view over existing string characters on the stack
+        // ✅ ReadOnlySpan<char> creates stack-based views over existing string memory
         ReadOnlySpan<char> span = rawLog.AsSpan();
 
         ReadOnlySpan<char> yearSpan = span.Slice(4, 4);
@@ -44,19 +51,19 @@ public static class SpanParsingDemo
         ReadOnlySpan<char> daySpan = span.Slice(12, 2);
         ReadOnlySpan<char> statusSpan = span.Slice(15);
 
-        // int.Parse directly accepts ReadOnlySpan<char> without intermediate string allocation
+        // int.Parse accepts ReadOnlySpan<char> with zero string allocations
         int year = int.Parse(yearSpan);
         int month = int.Parse(monthSpan);
         int day = int.Parse(daySpan);
 
-        // Materialize string only when long-term retention in entity is required
+        // Materialize string only for long-term retention in the entity
         string status = statusSpan.ToString();
 
         return new ParsedLogEntry(year, month, day, status);
     }
 
     /// <summary>
-    /// Validates status without ANY string allocation using SequenceEqual on ReadOnlySpan.
+    /// ✅ True zero-allocation check: inspects status without ANY heap allocation using SequenceEqual.
     /// </summary>
     public static bool IsActiveStatusWithSpan(string rawLog)
     {

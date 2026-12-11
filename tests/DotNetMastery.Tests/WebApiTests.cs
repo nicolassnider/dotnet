@@ -102,7 +102,7 @@ public class WebApiTests : IClassFixture<WebApplicationFactory<Program>>
         var created = await response.Content.ReadFromJsonAsync<UserResponse>();
         Assert.NotNull(created);
         Assert.Equal("John Doe", created.Name);
-        Assert.True(created.Id > 0);
+        Assert.Equal(3, created.Id); // Initial IDs are 1 and 2; first created user must receive ID 3 without skipping
     }
 
     [Fact]

@@ -16,6 +16,11 @@ public interface ICloudServiceFactory
 /// <summary>
 /// Central factory allowing multi-cloud or hybrid-cloud services to be resolved dynamically
 /// based on runtime configuration or per-tenant policies.
+/// <para>
+/// <b>NOTE:</b> Demonstrates the Cloud Provider / Factory pattern using in-memory test doubles (fakes)
+/// for Azure, AWS, and GCP. In production deployments, concrete implementations would wrap the official
+/// cloud provider SDKs and use dependency injection (<c>IServiceCollection</c>) with options binding.
+/// </para>
 /// </summary>
 public class CloudServiceFactory : ICloudServiceFactory
 {

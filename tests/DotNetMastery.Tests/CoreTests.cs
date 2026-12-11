@@ -113,11 +113,15 @@ public class CoreTests
     [Fact]
     public void CleanCode_MaintainableParsing_ShouldFilterIgnoredAndExtractErrors()
     {
-        string logData = "ERR:DiskFull;INFO:SystemUp;ERR:NetworkTimeout;IGNORED:TestAlert";
-        var errors = CleanCodePrinciples.ParseErrorsMaintainable(logData);
+        string logData = "ERR:DiskFull;INFO:SystemUp;err:NetworkTimeout;IGNORED:TestAlert;PREFIX_ERR:SkipMe";
+        var errorsMaintainable = CleanCodePrinciples.ParseErrorsMaintainable(logData);
+        var errorsClever = CleanCodePrinciples.ParseErrorsClever(logData);
 
-        Assert.Equal(2, errors.Count);
-        Assert.Equal("DiskFull", errors[0]);
-        Assert.Equal("NetworkTimeout", errors[1]);
+        // Both clever and maintainable implementations must produce identical functional behavior
+        Assert.Equal(errorsClever, errorsMaintainable);
+
+        Assert.Equal(2, errorsMaintainable.Count);
+        Assert.Equal("DiskFull", errorsMaintainable[0]);
+        Assert.Equal("NetworkTimeout", errorsMaintainable[1]);
     }
 }

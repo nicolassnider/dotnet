@@ -1,10 +1,15 @@
 namespace DotNetMastery.DataAndAsync.Async;
 
 /// <summary>
-/// Demonstrates Task vs ValueTask performance and usage guidelines.
-/// Task: Reference type on managed heap. Always allocates, even if the result is synchronous.
-/// ValueTask: Value type on stack for synchronous completion. Zero allocation on hot paths.
-/// Falls back to wrapping a Task only when actual asynchronous execution occurs.
+/// Demonstrates <see cref="Task{TResult}"/> vs <see cref="ValueTask{TResult}"/> performance characteristics and guidelines.
+/// <para>
+/// <b>Trade-offs &amp; Nuances:</b>
+/// <list type="bullet">
+///   <item><description><see cref="Task{TResult}"/>: Reference type on the managed heap. For custom reference types, <see cref="Task.FromResult{TResult}"/> allocates a new <c>Task</c> instance on the heap on every call unless explicitly cached.</description></item>
+///   <item><description><see cref="ValueTask{TResult}"/>: Value-type struct (~24 bytes). On synchronous completion paths (e.g., local cache hit), returning <c>new ValueTask&lt;T&gt;(result)</c> avoids allocating a <c>Task</c> instance.</description></item>
+///   <item><description><b>Caution:</b> <see cref="ValueTask{TResult}"/> does NOT guarantee zero allocations in all cases: if it executes asynchronously, it wraps a <c>Task</c> or <c>IValueTaskSource</c> that allocates on the heap. Furthermore, <see cref="ValueTask{TResult}"/> must NEVER be awaited multiple times or awaited concurrently.</description></item>
+/// </list>
+/// </para>
 /// </summary>
 public static class TaskVsValueTaskDemo
 {
@@ -25,33 +30,34 @@ public static class TaskVsValueTaskDemo
         }
 
         /// <summary>
-        /// ❌ Task&lt;T&gt; implementation:
-        /// Even when returning immediately from cache via Task.FromResult, it allocates a Task object on the heap.
+        /// Task&lt;T&gt; implementation:
+        /// For arbitrary objects, <see cref="Task.FromResult{TResult}"/> allocates a new <see cref="Task{TResult}"/>
+        /// object on the heap even when the data is already synchronously in memory.
         /// </summary>
         public Task<UserProfile?> GetUserTaskAsync(int id)
         {
             if (_cache.TryGetValue(id, out var user))
             {
-                return Task.FromResult<UserProfile?>(user); // Heap allocation
+                return Task.FromResult<UserProfile?>(user); // Allocates a Task<UserProfile?> on the heap
             }
 
             return FetchFromRemoteAsync(id);
         }
 
         /// <summary>
-        /// ✅ ValueTask&lt;T&gt; implementation:
-        /// When the result is already in cache, returns a stack-allocated ValueTask with ZERO heap allocation.
-        /// When not in cache, transitions to asynchronous path.
+        /// ValueTask&lt;T&gt; implementation:
+        /// When the result is already in cache (synchronous hot path), returns a struct without allocating a Task instance.
+        /// When not in cache, transitions to asynchronous execution.
         /// </summary>
         public ValueTask<UserProfile?> GetUserValueTaskAsync(int id)
         {
             if (_cache.TryGetValue(id, out var user))
             {
-                // Synchronous fast path: zero heap allocation
+                // Synchronous fast path: avoids Task wrapper allocation
                 return new ValueTask<UserProfile?>(user);
             }
 
-            // Asynchronous slow path
+            // Asynchronous slow path: falls back to Task execution
             return new ValueTask<UserProfile?>(FetchFromRemoteAsync(id));
         }
 

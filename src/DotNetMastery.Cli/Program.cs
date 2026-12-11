@@ -229,7 +229,7 @@ async Task RunDataAndAsyncDemoAsync()
     var valService = new TaskVsValueTaskDemo.UserService();
     var hit1 = await valService.GetUserValueTaskAsync(1); // Cache hit (sync)
     var hit2 = await valService.GetUserValueTaskAsync(1); // Cache hit (sync)
-    Console.WriteLine($"[ValueTask] Cached retrieval zero-allocation hit: {hit1?.Username}. Network calls: {valService.NetworkCallCount}");
+    Console.WriteLine($"[ValueTask] Cached retrieval synchronous hit (avoids Task heap wrapper): {hit1?.Username}. Network calls: {valService.NetworkCallCount}");
 }
 
 async Task RunPerformanceAndMemoryDemoAsync()
@@ -266,10 +266,16 @@ async Task RunPerformanceAndMemoryDemoAsync()
     bool isActive = SpanParsingDemo.IsActiveStatusWithSpan(sampleLog);
     Console.WriteLine($"[Span<T>] Substring Result: {parsedSub.Year}-{parsedSub.Month:D2}-{parsedSub.Day:D2} [{parsedSub.Status}]");
     Console.WriteLine($"[Span<T>] AsSpan Result:    {parsedSpan.Year}-{parsedSpan.Month:D2}-{parsedSpan.Day:D2} [{parsedSpan.Status}]");
-    Console.WriteLine($"[Span<T>] Zero-alloc SequenceEqual status check: isActive = {isActive}");
+    Console.WriteLine($"[Span<T>] True zero-alloc SequenceEqual status check: isActive = {isActive}");
 
-    // Micro-benchmark timing
+    // Micro-benchmark timing & memory measurement
     const int iterations = 100_000;
+
+    GC.Collect();
+    GC.WaitForPendingFinalizers();
+    GC.Collect();
+
+    long bytesBeforeSub = GC.GetAllocatedBytesForCurrentThread();
     var sw = Stopwatch.StartNew();
     for (int i = 0; i < iterations; i++)
     {
@@ -277,7 +283,13 @@ async Task RunPerformanceAndMemoryDemoAsync()
     }
     sw.Stop();
     long substringMs = sw.ElapsedMilliseconds;
+    long substringBytes = GC.GetAllocatedBytesForCurrentThread() - bytesBeforeSub;
 
+    GC.Collect();
+    GC.WaitForPendingFinalizers();
+    GC.Collect();
+
+    long bytesBeforeSpan = GC.GetAllocatedBytesForCurrentThread();
     sw.Restart();
     for (int i = 0; i < iterations; i++)
     {
@@ -285,8 +297,12 @@ async Task RunPerformanceAndMemoryDemoAsync()
     }
     sw.Stop();
     long spanMs = sw.ElapsedMilliseconds;
+    long spanBytes = GC.GetAllocatedBytesForCurrentThread() - bytesBeforeSpan;
 
-    Console.WriteLine($"[Benchmark - {iterations:N0} ops] Substring: {substringMs} ms | AsSpan: {spanMs} ms (~{(double)substringMs / Math.Max(1, spanMs):F1}x faster, zero allocation)");
+    double memoryReductionPct = substringBytes > 0 ? (1.0 - (double)spanBytes / substringBytes) * 100.0 : 0.0;
+    Console.WriteLine($"[Benchmark - {iterations:N0} ops] Substring: {substringMs} ms, {substringBytes:N0} bytes | AsSpan: {spanMs} ms, {spanBytes:N0} bytes ({memoryReductionPct:F1}% allocation reduction)");
+    Console.WriteLine("  * Note: Stopwatch measures elapsed wall-clock time; GC.GetAllocatedBytesForCurrentThread() tracks allocations.");
+    Console.WriteLine("    For rigorous production benchmarks (accounting for warmups, JIT tiers, hardware counters), use BenchmarkDotNet.");
 }
 
 async Task RunCloudEngineeringDemoAsync()

@@ -5,9 +5,12 @@ using DotNetMastery.Cloud.Abstractions;
 namespace DotNetMastery.Cloud.Aws;
 
 /// <summary>
-/// Demonstrates AWS Secrets Manager client patterns (AWSSDK.SecretsManager).
-/// AWS Secrets Manager supports secret versioning, encryption via AWS KMS,
-/// and automated rotation for RDS database credentials.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates AWS Secrets Manager client patterns (AWSSDK.SecretsManager).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory simulation (test double). In production, use the official
+/// <c>AWSSDK.SecretsManager</c> package (<c>IAmazonSecretsManager</c>) with KMS encryption.
+/// </para>
 /// </summary>
 public class AwsSecretsManagerService : ISecretManagerService
 {
@@ -37,8 +40,12 @@ public class AwsSecretsManagerService : ISecretManagerService
 }
 
 /// <summary>
-/// Demonstrates AWS Simple Queue Service (SQS) client patterns (AWSSDK.SQS).
-/// Provides Standard (best-effort ordering) and FIFO (exactly-once processing) queues.
+/// [Educational In-Memory Fake / Mock]
+/// Simulates AWS Simple Queue Service (SQS) client patterns (AWSSDK.SQS).
+/// <para>
+/// <b>NOTE:</b> This is an in-memory test double using concurrent queues.
+/// In production, use the official <c>AWSSDK.SQS</c> package (<c>IAmazonSQS</c>).
+/// </para>
 /// </summary>
 public class AwsSqsQueueService : IMessageQueueService
 {
@@ -91,8 +98,12 @@ public class AwsSqsQueueService : IMessageQueueService
 }
 
 /// <summary>
-/// Demonstrates AWS IAM and STS token acquisition (e.g., IRSA in EKS or EC2 Instance Metadata Service).
-/// Avoids storing hardcoded AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+/// [Educational Simulated Token Service]
+/// Simulates AWS IAM and STS token acquisition (e.g., IRSA in EKS or EC2 Instance Metadata Service).
+/// <para>
+/// <b>NOTE:</b> Returns a simulated mock token for offline demonstration.
+/// In production, use <c>AWSSDK.SecurityToken</c> with IAM Roles / WebIdentity.
+/// </para>
 /// </summary>
 public class AwsIamIdentityService : ICloudIdentityService
 {

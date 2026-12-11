@@ -4,19 +4,27 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetMastery.WebApi.Controllers;
 
+/// <summary>
+/// Demonstrates ASP.NET Core REST API controller conventions with model validation.
+/// <para>
+/// <b>NOTE:</b> This controller uses an in-memory <see cref="ConcurrentDictionary{TKey,TValue}"/> as an educational mock store
+/// for fast integration testing and demonstration without external database dependencies. In production systems,
+/// controllers should depend on injected abstractions (such as EF Core DbContext or a repository pattern) for durable persistence.
+/// </para>
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class UsersController : ControllerBase
 {
     private static readonly ConcurrentDictionary<int, UserResponse> UsersStore = new();
-    private static int _nextId = 1;
+    private static int _nextId = 2;
 
     static UsersController()
     {
         // Initial mock users
         UsersStore[1] = new(1, "Alice Smith", "alice@example.com", 28, DateTime.UtcNow);
         UsersStore[2] = new(2, "Bob Jones", "bob@example.com", 35, DateTime.UtcNow);
-        _nextId = 3;
+        _nextId = 2; // Next Interlocked.Increment will produce ID 3 (preventing skipped ID 3)
     }
 
     [HttpGet]
