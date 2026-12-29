@@ -15,7 +15,24 @@ csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_style_expression_bodied_methods = when_on_single_line:suggestion
 csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
+dotnet_sort_system_directives_first = true
+
+# XML documentation diagnostics (enforced for all src/ projects via Directory.Build.props)
+dotnet_diagnostic.CS1591.severity = warning
+dotnet_diagnostic.CS1570.severity = warning
+dotnet_diagnostic.CS1574.severity = warning
+dotnet_diagnostic.CS0419.severity = warning
 
 # Formatting rules
 csharp_new_line_before_open_brace = all
 csharp_space_after_cast = false
+
+[*.{yml,yaml,json,csproj,props,targets}]
+indent_size = 2
+
+[{Dockerfile,Dockerfile.*,.dockerignore,*.sh}]
+end_of_line = lf
+
+[*.md]
+# Preserve Markdown two-space trailing hard line breaks (e.g. interview Q&A blocks)
+trim_trailing_whitespace = false

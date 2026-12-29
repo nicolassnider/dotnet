@@ -170,12 +170,38 @@ docker compose up --build
 
 ---
 
-## 4. Coding & Agent Conventions
+## 4. Coding, Documentation, Docker & Git Rules
 
-When modifying or expanding code in this repository:
-1. **Target Framework**: .NET 11 (`net11.0`) with C# 13+ language features.
-2. **Nullable Reference Types**: `<Nullable>enable</Nullable>` is enforced across all projects. Do not introduce unhandled nullable warnings.
-3. **Namespaces**: Always use file-scoped namespaces (`namespace DotNetMastery.Core.Fundamentals;`).
-4. **Documentation**: Add standard XML doc comments (`/// <summary>`) on all public types and members explaining why a pattern or technique is applied. XML documentation generation (`<GenerateDocumentationFile>true</GenerateDocumentationFile>`) is enforced for all `src/` projects in `Directory.Build.props` (0 `CS1591` warnings).
-5. **Formatting**: Follow vertical coding style for LINQ queries and chained methods.
-6. **Tests**: Every new feature, pattern, or demo must have a corresponding xUnit test in `tests/DotNetMastery.Tests/`. Run `dotnet test` to verify passing status before submitting changes.
+When modifying or expanding code in this repository, follow every rule below:
+
+### Code & Architecture
+1. **Target Framework**: .NET 11 (`net11.0`) with C# 13+ language features (`Directory.Build.props`).
+2. **Language**: All source code, identifiers, XML doc comments, tests, and repository docs (`README.md`, `AGENTS.md`, `.github/copilot-instructions.md`) are written in **English**. `dotnet_tips.md` is written in **Spanish**.
+3. **Nullable Reference Types**: `<Nullable>enable</Nullable>` is enforced across all projects. Do not introduce nullable warnings or suppress with `!` unless guaranteed safe.
+4. **Namespaces & Style**: Always use file-scoped namespaces (`namespace DotNetMastery.Core.Fundamentals;`), vertical coding style for LINQ/fluent chains, and `.editorconfig` formatting rules (`EnforceCodeStyleInBuild=true`).
+5. **XML Documentation (`src/`)**: `<GenerateDocumentationFile>true</GenerateDocumentationFile>` is enabled for all non-test projects in `Directory.Build.props`. Every public type, member, record parameter, enum member, and constructor under `src/` MUST have valid English XML doc comments (`/// <summary>`, `<param>`, `<returns>`, `<inheritdoc />`) with **0** `CS1591`, `CS1570`, `CS1574`, or `CS0419` warnings.
+
+### Documentation & Repo Synchronization
+6. **End-to-End Parity**: Whenever a new topic or section is added to `dotnet_tips.md`, keep the entire repository synchronized:
+   - Runnable C# implementation under `src/`
+   - Automated xUnit tests under `tests/DotNetMastery.Tests/`
+   - Interactive CLI showcase entry in `src/DotNetMastery.Cli/Program.cs` (included in `--all`)
+   - Updated architecture trees, topic mapping tables, and test count badges in `README.md`, `AGENTS.md`, and `.github/copilot-instructions.md`
+7. **Portable Markdown & Valid Anchors**: Always use relative links (`dotnet_tips.md`, `AGENTS.md`) inside repository Markdown files—never local `file:///` paths. Ensure every Table of Contents anchor in `dotnet_tips.md` matches GitHub heading slugs (preserving Spanish accents).
+
+### Docker & Container Rules (.NET 8+)
+8. **5 Non-Negotiable Container Practices**:
+   - **Port 8080**: Configure `ASPNETCORE_HTTP_PORTS=8080` and `EXPOSE 8080` (never port `80`).
+   - **Non-Root Execution**: Always set `USER $APP_UID` (UID `1654`) in the final stage for least privilege and Kubernetes `runAsNonRoot: true`.
+   - **Layer Caching**: Copy `Directory.Build.props`, `.editorconfig`, and `*.csproj` and run `dotnet restore` *before* copying source code; maintain `.dockerignore`.
+   - **Graceful Shutdown**: Always use JSON exec form `ENTRYPOINT ["dotnet", "<App>.dll"]` so `dotnet` runs as PID 1 and handles `SIGTERM`.
+   - **Container Networking**: Never use `localhost` / `127.0.0.1` in containerized connection strings; use Docker Compose / Kubernetes DNS service names (e.g., `Host=db`).
+9. **Health Probes**: Keep `/health/live` and `/health/ready` wired in `DotNetMastery.WebApi` and validated in `WebApiTests.cs`, and keep `Dockerfile` / `docker-compose.yml` passing `DockerTests.cs` (`0` audit findings).
+
+### Git Branches & Verification Gate
+10. **Branch Hygiene**: Keep `main` (release) and `develop` (integration) clean and deployable. Perform new features, sections, fixes, or refactors on dedicated branches off `develop` (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`) with Conventional Commits (`feat(...)`, `docs(...)`, `fix(...)`, `chore(...)`), then merge into `develop` and remove merged topic branches. Never push or force-push without explicit user confirmation.
+11. **Mandatory Verification Before Finishing**:
+    - `dotnet build DotNetMastery.sln` (0 errors, 0 XML doc/style warnings)
+    - `dotnet test DotNetMastery.sln` (100% passing)
+    - `dotnet run --project src/DotNetMastery.Cli -- --all` (when CLI or demos change)
+    - `docker compose config -q` (when `docker-compose.yml` changes)
