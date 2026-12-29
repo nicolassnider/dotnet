@@ -172,5 +172,7 @@ app.MapGet("/", () => Results.Ok(new
 
 app.Run();
 
-// Visible for WebApplicationFactory in integration tests
+/// <summary>
+/// Entry-point marker class exposed for <c>WebApplicationFactory&lt;Program&gt;</c> in integration tests.
+/// </summary>
 public partial class Program { }

@@ -5,8 +5,9 @@ This repository is an educational and architectural reference solution implement
 ## Key Guidelines
 
 1. **Language & Naming**:
-   - Write all code, method names, comments, and documentation in **English**.
+   - Write all code, method names, XML docstrings, comments, and project documentation in **English**.
    - Use idiomatic C# naming conventions (PascalCase for types and public members, camelCase for parameters and local variables, `_camelCase` for private fields).
+   - Provide complete XML documentation comments (`/// <summary>`, `<inheritdoc />`, `<param>`) on all public types and members under `src/` (`GenerateDocumentationFile=true` is enabled in `Directory.Build.props` for all non-test projects).
 
 2. **Language Version & Style**:
    - Target framework: `net11.0` (C# 13+).

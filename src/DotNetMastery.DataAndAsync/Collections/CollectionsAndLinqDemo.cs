@@ -10,12 +10,28 @@ namespace DotNetMastery.DataAndAsync.Collections;
 /// </summary>
 public static class CollectionsAndLinqDemo
 {
+    /// <summary>
+    /// Immutable catalog product used across collection and LINQ demonstrations.
+    /// </summary>
+    /// <param name="Id">Unique product identifier.</param>
+    /// <param name="Category">Product category name.</param>
+    /// <param name="Name">Product display name.</param>
+    /// <param name="Price">Unit price.</param>
+    /// <param name="Stock">Available inventory count.</param>
     public record Product(int Id, string Category, string Name, decimal Price, int Stock);
 
+    /// <summary>
+    /// EF Core database context exposing <see cref="Products"/> for <see cref="IQueryable{T}"/> vs. <see cref="IEnumerable{T}"/> comparisons.
+    /// </summary>
     public class StoreDbContext : DbContext
     {
+        /// <summary>
+        /// Initializes a new instance of <see cref="StoreDbContext"/>.
+        /// </summary>
+        /// <param name="options">EF Core context options.</param>
         public StoreDbContext(DbContextOptions<StoreDbContext> options) : base(options) { }
 
+        /// <summary>Gets the <see cref="DbSet{TEntity}"/> of catalog products.</summary>
         public DbSet<Product> Products => Set<Product>();
     }
 

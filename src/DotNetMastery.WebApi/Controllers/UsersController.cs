@@ -27,12 +27,19 @@ public class UsersController : ControllerBase
         _nextId = 2; // Next Interlocked.Increment will produce ID 3 (preventing skipped ID 3)
     }
 
+    /// <summary>
+    /// Returns all users currently present in the in-memory demonstration store.
+    /// </summary>
     [HttpGet]
     public ActionResult<IEnumerable<UserResponse>> GetAll()
     {
         return Ok(UsersStore.Values);
     }
 
+    /// <summary>
+    /// Retrieves a single user by identifier, or returns HTTP 404 when not found.
+    /// </summary>
+    /// <param name="id">User identifier.</param>
     [HttpGet("{id:int}")]
     public ActionResult<UserResponse> GetById(int id)
     {
@@ -44,6 +51,10 @@ public class UsersController : ControllerBase
         return NotFound(new { error = $"User with ID {id} not found." });
     }
 
+    /// <summary>
+    /// Validates and creates a new user, returning HTTP 201 Created with a Location header.
+    /// </summary>
+    /// <param name="request">Validated user creation payload.</param>
     [HttpPost]
     public ActionResult<UserResponse> Create([FromBody] CreateUserRequest request)
     {
@@ -59,6 +70,10 @@ public class UsersController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = newId }, createdUser);
     }
 
+    /// <summary>
+    /// Deletes a user by identifier, returning HTTP 204 No Content or HTTP 404 Not Found.
+    /// </summary>
+    /// <param name="id">User identifier.</param>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {

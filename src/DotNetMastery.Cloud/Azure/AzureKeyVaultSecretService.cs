@@ -14,16 +14,22 @@ namespace DotNetMastery.Cloud.Azure;
 /// </summary>
 public class AzureKeyVaultSecretService : ISecretManagerService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Azure;
 
     private readonly string _vaultUri;
     private readonly ConcurrentDictionary<string, string> _secrets = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Initializes a new simulated Azure Key Vault client targeting <paramref name="vaultUri"/>.
+    /// </summary>
+    /// <param name="vaultUri">Canonical Key Vault URI.</param>
     public AzureKeyVaultSecretService(string vaultUri = "https://my-keyvault.vault.azure.net/")
     {
         _vaultUri = vaultUri;
     }
 
+    /// <inheritdoc />
     public Task<string?> GetSecretAsync(string secretName, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
@@ -34,6 +40,7 @@ public class AzureKeyVaultSecretService : ISecretManagerService
         return Task.FromResult(value);
     }
 
+    /// <inheritdoc />
     public Task SetSecretAsync(string secretName, string secretValue, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);

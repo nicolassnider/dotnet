@@ -52,16 +52,27 @@ public static class KeywordsDemo
     // 2. const vs readonly
     // ==========================================
 
+    /// <summary>
+    /// Demonstrates the difference between compile-time <see langword="const"/> fields and runtime <see langword="readonly"/> fields.
+    /// </summary>
     public class ConfigurationHolder
     {
-        // const: compile-time constant, inlined at call sites, cannot be changed
+        /// <summary>Compile-time API version constant, inlined at call sites.</summary>
         public const string ApiVersion = "v1.0";
+
+        /// <summary>Compile-time maximum retry attempt constant.</summary>
         public const int MaxRetryAttempts = 3;
 
-        // readonly: runtime constant, initialized at declaration or inside the constructor
+        /// <summary>Runtime environment name assigned once in the constructor.</summary>
         public readonly string EnvironmentName;
+
+        /// <summary>UTC timestamp captured when this instance was constructed.</summary>
         public readonly DateTime CreatedAtUtc;
 
+        /// <summary>
+        /// Initializes a new <see cref="ConfigurationHolder"/> for the specified environment.
+        /// </summary>
+        /// <param name="environmentName">Target runtime environment name (e.g., Development, Production).</param>
         public ConfigurationHolder(string environmentName)
         {
             EnvironmentName = environmentName;
@@ -125,16 +136,27 @@ public static class KeywordsDemo
     // 5. Equals() vs ==
     // ==========================================
 
+    /// <summary>
+    /// Reference type overriding <see cref="object.Equals(object?)"/> without overloading <c>==</c>,
+    /// demonstrating reference equality vs. value equality.
+    /// </summary>
     public class PersonClass
     {
+        /// <summary>Gets or sets the person's name.</summary>
         public string Name { get; set; } = string.Empty;
 
+        /// <inheritdoc />
         public override bool Equals(object? obj) =>
             obj is PersonClass other && Name == other.Name;
 
+        /// <inheritdoc />
         public override int GetHashCode() => Name.GetHashCode();
     }
 
+    /// <summary>
+    /// Immutable record type with compiler-synthesized value-based equality for both <c>==</c> and <c>Equals</c>.
+    /// </summary>
+    /// <param name="Name">The person's name.</param>
     public record PersonRecord(string Name);
 
     /// <summary>
@@ -161,11 +183,21 @@ public static class KeywordsDemo
     // 6. enum and nameof vs ToString()
     // ==========================================
 
+    /// <summary>
+    /// Sample account lifecycle status used to demonstrate zero-allocation enum formatting with <see langword="nameof"/>.
+    /// </summary>
     public enum UserStatus
     {
+        /// <summary>Account registration is awaiting verification.</summary>
         Pending = 0,
+
+        /// <summary>Account is active and permitted to sign in.</summary>
         Active = 1,
+
+        /// <summary>Account is temporarily suspended.</summary>
         Suspended = 2,
+
+        /// <summary>Account has been deleted.</summary>
         Deleted = 3
     }
 

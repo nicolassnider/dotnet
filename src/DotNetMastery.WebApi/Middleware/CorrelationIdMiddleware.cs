@@ -8,18 +8,30 @@ namespace DotNetMastery.WebApi.Middleware;
 /// </summary>
 public class CorrelationIdMiddleware
 {
+    /// <summary>HTTP header name used to receive and propagate the correlation identifier.</summary>
     public const string CorrelationIdHeader = "X-Correlation-ID";
+
+    /// <summary>Key used to store the correlation identifier in <see cref="HttpContext.Items"/> and log scopes.</summary>
     public const string CorrelationIdItemKey = "CorrelationId";
 
     private readonly RequestDelegate _next;
     private readonly ILogger<CorrelationIdMiddleware> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="CorrelationIdMiddleware"/>.
+    /// </summary>
+    /// <param name="next">Next middleware delegate in the ASP.NET Core request pipeline.</param>
+    /// <param name="logger">Structured logger for request correlation scoping.</param>
     public CorrelationIdMiddleware(RequestDelegate next, ILogger<CorrelationIdMiddleware> logger)
     {
         _next = next;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Extracts or generates a correlation ID, attaches it to the response header, and wraps downstream execution in a log scope.
+    /// </summary>
+    /// <param name="context">Current HTTP request context.</param>
     public async Task InvokeAsync(HttpContext context)
     {
         // 1. Extract existing correlation ID or generate new

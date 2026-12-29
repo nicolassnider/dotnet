@@ -13,11 +13,19 @@ public class SecurityHeadersMiddleware
 {
     private readonly RequestDelegate _next;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="SecurityHeadersMiddleware"/>.
+    /// </summary>
+    /// <param name="next">Next middleware delegate in the pipeline.</param>
     public SecurityHeadersMiddleware(RequestDelegate next)
     {
         _next = next;
     }
 
+    /// <summary>
+    /// Attaches OWASP defense-in-depth security headers and strips server fingerprinting headers before the response starts.
+    /// </summary>
+    /// <param name="context">Current HTTP request context.</param>
     public async Task InvokeAsync(HttpContext context)
     {
         context.Response.OnStarting(() =>

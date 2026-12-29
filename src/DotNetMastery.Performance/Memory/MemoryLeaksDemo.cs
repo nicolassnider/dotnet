@@ -17,21 +17,34 @@ public static class MemoryLeaksDemo
     // 1. Event Subscription Leaks
     // ==========================================
 
+    /// <summary>
+    /// Long-lived event publisher used to demonstrate event-subscription retention leaks.
+    /// </summary>
     public class EventBroadcaster
     {
+        /// <summary>Raised whenever new data is published.</summary>
         public event Action<string>? OnDataReceived;
 
+        /// <summary>
+        /// Broadcasts a message to all attached subscribers.
+        /// </summary>
+        /// <param name="data">Payload to deliver.</param>
         public void Publish(string data) => OnDataReceived?.Invoke(data);
     }
 
     /// <summary>
-    /// ❌ Leaky Subscriber: Never unsubscribes from the publisher.
-    /// As long as EventBroadcaster lives, this subscriber cannot be collected by GC.
+    /// Leaky subscriber (anti-pattern): never unsubscribes from <see cref="EventBroadcaster"/>.
+    /// As long as the publisher lives, this subscriber cannot be reclaimed by GC.
     /// </summary>
     public class LeakySubscriber
     {
+        /// <summary>Gets the number of events received so far.</summary>
         public int ReceivedCount { get; private set; }
 
+        /// <summary>
+        /// Initializes a new <see cref="LeakySubscriber"/> and attaches to <paramref name="broadcaster"/> without cleanup.
+        /// </summary>
+        /// <param name="broadcaster">Publisher whose event will retain a strong reference to this instance.</param>
         public LeakySubscriber(EventBroadcaster broadcaster)
         {
             broadcaster.OnDataReceived += HandleData;
@@ -41,14 +54,20 @@ public static class MemoryLeaksDemo
     }
 
     /// <summary>
-    /// ✅ Clean Subscriber: Implements IDisposable and explicitly detaches the delegate,
-    /// allowing GC to reclaim the object.
+    /// Clean subscriber: implements <see cref="IDisposable"/> and explicitly detaches its delegate,
+    /// allowing the GC to reclaim the object once disposed.
     /// </summary>
     public class CleanSubscriber : IDisposable
     {
         private readonly EventBroadcaster _broadcaster;
+
+        /// <summary>Gets the number of events received prior to disposal.</summary>
         public int ReceivedCount { get; private set; }
 
+        /// <summary>
+        /// Initializes a new <see cref="CleanSubscriber"/> and subscribes to <paramref name="broadcaster"/>.
+        /// </summary>
+        /// <param name="broadcaster">Publisher to subscribe to.</param>
         public CleanSubscriber(EventBroadcaster broadcaster)
         {
             _broadcaster = broadcaster;
@@ -57,6 +76,9 @@ public static class MemoryLeaksDemo
 
         private void HandleData(string data) => ReceivedCount++;
 
+        /// <summary>
+        /// Detaches the event handler from <see cref="EventBroadcaster"/> to prevent retention leaks.
+        /// </summary>
         public void Dispose()
         {
             _broadcaster.OnDataReceived -= HandleData;
@@ -68,17 +90,27 @@ public static class MemoryLeaksDemo
     // ==========================================
 
     /// <summary>
-    /// ✅ Bounded Cache with eviction policy.
-    /// Prevents memory leaks by maintaining a strict maximum capacity and evicting oldest entries.
+    /// Thread-safe bounded cache with FIFO eviction to prevent unbounded memory growth.
     /// </summary>
+    /// <typeparam name="TKey">Cache key type.</typeparam>
+    /// <typeparam name="TValue">Cached value type.</typeparam>
     public class BoundedSmartCache<TKey, TValue> where TKey : notnull
     {
         private readonly int _maxCapacity;
         private readonly Dictionary<TKey, CacheItem> _store = new();
         private readonly object _lock = new();
 
+        /// <summary>
+        /// Represents a cached value paired with its insertion timestamp for eviction ordering.
+        /// </summary>
+        /// <param name="Value">The stored value.</param>
+        /// <param name="CreatedAtUtc">UTC timestamp when the item was inserted.</param>
         public record CacheItem(TValue Value, DateTime CreatedAtUtc);
 
+        /// <summary>
+        /// Initializes a new <see cref="BoundedSmartCache{TKey, TValue}"/> with the specified maximum capacity.
+        /// </summary>
+        /// <param name="maxCapacity">Maximum number of items retained before evicting the oldest entry.</param>
         public BoundedSmartCache(int maxCapacity = 100)
         {
             if (maxCapacity <= 0)
@@ -87,6 +119,7 @@ public static class MemoryLeaksDemo
             _maxCapacity = maxCapacity;
         }
 
+        /// <summary>Gets the current number of entries stored in the cache.</summary>
         public int Count
         {
             get
@@ -95,6 +128,11 @@ public static class MemoryLeaksDemo
             }
         }
 
+        /// <summary>
+        /// Inserts or updates a cache entry, evicting the oldest entry if the cache is at capacity.
+        /// </summary>
+        /// <param name="key">Cache key.</param>
+        /// <param name="value">Value to store.</param>
         public void Set(TKey key, TValue value)
         {
             lock (_lock)
@@ -110,6 +148,12 @@ public static class MemoryLeaksDemo
             }
         }
 
+        /// <summary>
+        /// Attempts to retrieve the cached value associated with <paramref name="key"/>.
+        /// </summary>
+        /// <param name="key">Cache key to look up.</param>
+        /// <param name="value">Retrieved value when found; otherwise default.</param>
+        /// <returns><see langword="true"/> if the key exists in the cache; otherwise <see langword="false"/>.</returns>
         public bool TryGet(TKey key, out TValue? value)
         {
             lock (_lock)
@@ -130,15 +174,26 @@ public static class MemoryLeaksDemo
     // 3. IMemoryCache with Expiration
     // ==========================================
 
+    /// <summary>
+    /// Demonstrates configuring both absolute and sliding expiration on <see cref="IMemoryCache"/> entries.
+    /// </summary>
     public class ExpiringDataService
     {
         private readonly IMemoryCache _memoryCache;
 
+        /// <summary>
+        /// Initializes a new instance of <see cref="ExpiringDataService"/>.
+        /// </summary>
+        /// <param name="memoryCache">Injected in-memory cache instance.</param>
         public ExpiringDataService(IMemoryCache memoryCache)
         {
             _memoryCache = memoryCache;
         }
 
+        /// <summary>
+        /// Returns a cached value for <paramref name="key"/>, computing and caching it with expiration policies on a miss.
+        /// </summary>
+        /// <param name="key">Cache entry key.</param>
         public string GetData(string key)
         {
             return _memoryCache.GetOrCreate(key, entry =>

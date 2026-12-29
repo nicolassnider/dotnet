@@ -14,16 +14,22 @@ namespace DotNetMastery.Cloud.Gcp;
 /// </summary>
 public class GcpSecretManagerService : ISecretManagerService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Gcp;
 
     private readonly string _projectId;
     private readonly ConcurrentDictionary<string, string> _secrets = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Initializes a new simulated GCP Secret Manager client for the specified project.
+    /// </summary>
+    /// <param name="projectId">Google Cloud project identifier.</param>
     public GcpSecretManagerService(string projectId = "my-gcp-project")
     {
         _projectId = projectId;
     }
 
+    /// <inheritdoc />
     public Task<string?> GetSecretAsync(string secretName, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
@@ -31,6 +37,7 @@ public class GcpSecretManagerService : ISecretManagerService
         return Task.FromResult(value);
     }
 
+    /// <inheritdoc />
     public Task SetSecretAsync(string secretName, string secretValue, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
@@ -49,10 +56,12 @@ public class GcpSecretManagerService : ISecretManagerService
 /// </summary>
 public class GcpPubSubQueueService : IMessageQueueService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Gcp;
 
     private readonly ConcurrentDictionary<string, ConcurrentQueue<CloudMessage<string>>> _topics = new();
 
+    /// <inheritdoc />
     public Task PublishMessageAsync<T>(string queueOrTopic, T message, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(queueOrTopic);
@@ -69,6 +78,7 @@ public class GcpPubSubQueueService : IMessageQueueService
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<CloudMessage<T>>> ReceiveMessagesAsync<T>(
         string queueOrSubscription,
         int maxMessages = 10,
@@ -107,8 +117,10 @@ public class GcpPubSubQueueService : IMessageQueueService
 /// </summary>
 public class GcpWorkloadIdentityService : ICloudIdentityService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Gcp;
 
+    /// <inheritdoc />
     public Task<CloudIdentityToken> AcquireTokenAsync(string scopeOrAudience, CancellationToken ct = default)
     {
         var token = new CloudIdentityToken(

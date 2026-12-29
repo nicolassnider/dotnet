@@ -202,7 +202,7 @@ public static class AsyncRulesDemo
     }
 
     /// <summary>
-    /// Demonstrates bounded concurrency with <see cref="Parallel.ForEachAsync{TSource}"/> to avoid exhausting downstream resources.
+    /// Demonstrates bounded concurrency with <see cref="Parallel.ForEachAsync{TSource}(IEnumerable{TSource}, ParallelOptions, Func{TSource, CancellationToken, ValueTask})"/> to avoid exhausting downstream resources.
     /// </summary>
     public static async Task<List<int>> Rule10_ParallelLoopBoundedAsync(IEnumerable<int> ids, int maxDegreeOfParallelism = 4)
     {

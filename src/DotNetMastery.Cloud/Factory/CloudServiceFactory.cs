@@ -5,11 +5,21 @@ using DotNetMastery.Cloud.Gcp;
 
 namespace DotNetMastery.Cloud.Factory;
 
+/// <summary>
+/// Factory contract for resolving cloud-agnostic storage, secret, queue, and identity services by <see cref="CloudProvider"/>.
+/// </summary>
 public interface ICloudServiceFactory
 {
+    /// <summary>Resolves the object/blob storage service for <paramref name="provider"/>.</summary>
     IBlobStorageService GetBlobStorage(CloudProvider provider);
+
+    /// <summary>Resolves the secret manager service for <paramref name="provider"/>.</summary>
     ISecretManagerService GetSecretManager(CloudProvider provider);
+
+    /// <summary>Resolves the asynchronous message queue service for <paramref name="provider"/>.</summary>
     IMessageQueueService GetMessageQueue(CloudProvider provider);
+
+    /// <summary>Resolves the workload identity service for <paramref name="provider"/>.</summary>
     ICloudIdentityService GetIdentityService(CloudProvider provider);
 }
 
@@ -29,6 +39,9 @@ public class CloudServiceFactory : ICloudServiceFactory
     private readonly Dictionary<CloudProvider, IMessageQueueService> _queueServices = new();
     private readonly Dictionary<CloudProvider, ICloudIdentityService> _identityServices = new();
 
+    /// <summary>
+    /// Initializes a new <see cref="CloudServiceFactory"/> with simulated implementations for Azure, AWS, and GCP.
+    /// </summary>
     public CloudServiceFactory()
     {
         // Register Azure implementations
@@ -50,11 +63,15 @@ public class CloudServiceFactory : ICloudServiceFactory
         _identityServices[CloudProvider.Gcp] = new GcpWorkloadIdentityService();
     }
 
+    /// <inheritdoc />
     public IBlobStorageService GetBlobStorage(CloudProvider provider) => _blobServices[provider];
 
+    /// <inheritdoc />
     public ISecretManagerService GetSecretManager(CloudProvider provider) => _secretServices[provider];
 
+    /// <inheritdoc />
     public IMessageQueueService GetMessageQueue(CloudProvider provider) => _queueServices[provider];
 
+    /// <inheritdoc />
     public ICloudIdentityService GetIdentityService(CloudProvider provider) => _identityServices[provider];
 }

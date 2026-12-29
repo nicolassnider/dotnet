@@ -11,6 +11,12 @@ public static class OwaspMitigations
     // A01: Broken Access Control (BOLA / IDOR)
     // ==========================================
 
+    /// <summary>
+    /// Represents a protected document owned by a specific user for BOLA/IDOR authorization checks.
+    /// </summary>
+    /// <param name="Id">Unique document identifier.</param>
+    /// <param name="OwnerUserId">Identifier of the user who owns the document.</param>
+    /// <param name="Content">Document body content.</param>
     public record DocumentRecord(int Id, string OwnerUserId, string Content);
 
     /// <summary>

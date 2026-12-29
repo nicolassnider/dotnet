@@ -17,7 +17,10 @@ namespace DotNetMastery.WebApi.Security;
 /// </summary>
 public class JwtTokenService
 {
+    /// <summary>Default JWT issuer claim (<c>iss</c>) used for local demos and tests.</summary>
     public const string DefaultIssuer = "DotNetMastery.IdP";
+
+    /// <summary>Default JWT audience claim (<c>aud</c>) used for local demos and tests.</summary>
     public const string DefaultAudience = "DotNetMastery.Api";
 
     /// <summary>
@@ -29,6 +32,12 @@ public class JwtTokenService
     private readonly string _issuer;
     private readonly string _audience;
 
+    /// <summary>
+    /// Initializes a new <see cref="JwtTokenService"/> enforcing a minimum 256-bit (32-byte) HMAC-SHA256 signing key.
+    /// </summary>
+    /// <param name="secretKey">UTF-8 secret key of at least 32 bytes.</param>
+    /// <param name="issuer">Expected JWT issuer (<c>iss</c>).</param>
+    /// <param name="audience">Expected JWT audience (<c>aud</c>).</param>
     public JwtTokenService(
         string secretKey = InsecureDevelopmentSigningKey,
         string issuer = DefaultIssuer,
@@ -49,10 +58,22 @@ public class JwtTokenService
         _signingKey = new SymmetricSecurityKey(keyBytes);
     }
 
+    /// <summary>Gets the symmetric HMAC-SHA256 signing key used to sign and validate tokens.</summary>
     public SymmetricSecurityKey SigningKey => _signingKey;
+
+    /// <summary>Gets the configured JWT issuer (<c>iss</c>).</summary>
     public string Issuer => _issuer;
+
+    /// <summary>Gets the configured JWT audience (<c>aud</c>).</summary>
     public string Audience => _audience;
 
+    /// <summary>
+    /// Issues a signed JWT containing standard subject, email, token ID (<c>jti</c>), and role claims.
+    /// </summary>
+    /// <param name="userId">Unique user identifier (<c>sub</c> / <see cref="ClaimTypes.NameIdentifier"/>).</param>
+    /// <param name="email">User email address.</param>
+    /// <param name="roles">Assigned authorization roles.</param>
+    /// <param name="lifetime">Optional token lifetime (defaults to 1 hour).</param>
     public string GenerateToken(
         string userId,
         string email,
@@ -94,6 +115,11 @@ public class JwtTokenService
         return handler.WriteToken(token);
     }
 
+    /// <summary>
+    /// Validates a JWT's signature, issuer, audience, and lifetime with zero clock skew.
+    /// </summary>
+    /// <param name="token">Compact JWT string.</param>
+    /// <returns>The validated <see cref="ClaimsPrincipal"/>, or <see langword="null"/> if validation fails.</returns>
     public ClaimsPrincipal? ValidateToken(string token)
     {
         var handler = new JwtSecurityTokenHandler();

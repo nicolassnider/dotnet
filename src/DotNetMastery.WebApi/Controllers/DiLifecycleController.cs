@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetMastery.WebApi.Controllers;
 
+/// <summary>
+/// Exposes an endpoint comparing Transient, Scoped, and Singleton DI instance lifetimes within a single HTTP request.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class DiLifecycleController : ControllerBase
@@ -14,6 +17,9 @@ public class DiLifecycleController : ControllerBase
     private readonly ISingletonOperation _singleton1;
     private readonly ISingletonOperation _singleton2;
 
+    /// <summary>
+    /// Initializes a new <see cref="DiLifecycleController"/> with two injected instances of each DI lifetime.
+    /// </summary>
     public DiLifecycleController(
         ITransientOperation transient1,
         ITransientOperation transient2,
@@ -30,6 +36,9 @@ public class DiLifecycleController : ControllerBase
         _singleton2 = singleton2;
     }
 
+    /// <summary>
+    /// Returns the operation IDs for each pair of Transient, Scoped, and Singleton services to illustrate lifetime sharing.
+    /// </summary>
     [HttpGet]
     public IActionResult GetLifecycles()
     {

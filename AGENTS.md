@@ -13,7 +13,7 @@ The repository uses standard .NET enterprise solution conventions organized unde
 ```
 DotNetMastery/
 ├── DotNetMastery.sln                  # Primary Visual Studio / .NET CLI solution
-├── Directory.Build.props              # Centralized MSBuild configuration (net11.0, Nullable, etc.)
+├── Directory.Build.props              # Centralized MSBuild config (net11.0, Nullable, XML doc generation for src/)
 ├── Dockerfile                         # Production multi-stage WebApi image (port 8080, USER $APP_UID, exec ENTRYPOINT)
 ├── docker-compose.yml                 # WebApi + PostgreSQL Compose stack using service-name DNS (Host=db)
 ├── .dockerignore                      # Excludes bin/, obj/, .git/, tests/ from Docker build context
@@ -69,7 +69,7 @@ DotNetMastery/
 │   │   ├── Gcp/                       # GCP Cloud Storage, Secret Manager, Cloud Pub/Sub, Workload Identity
 │   │   ├── Containers/                # DockerBestPracticesAnalyzer (5 .NET Docker pitfalls) & container runtime info
 │   │   ├── Factory/                   # CloudServiceFactory & provider resolution
-│   │   └── Health/                    # CloudStorageHealthCheck for Kubernetes probes
+│   │   └── Health/                    # CloudHealthChecks.cs (CloudStorageHealthCheck for Kubernetes probes)
 │   │
 │   ├── DotNetMastery.WebApi/          # ASP.NET Core Web API architecture & best practices
 │   │   ├── Middleware/
@@ -176,6 +176,6 @@ When modifying or expanding code in this repository:
 1. **Target Framework**: .NET 11 (`net11.0`) with C# 13+ language features.
 2. **Nullable Reference Types**: `<Nullable>enable</Nullable>` is enforced across all projects. Do not introduce unhandled nullable warnings.
 3. **Namespaces**: Always use file-scoped namespaces (`namespace DotNetMastery.Core.Fundamentals;`).
-4. **Documentation**: Add standard XML doc comments (`/// <summary>`) on public classes and methods explaining why a pattern or technique is applied.
+4. **Documentation**: Add standard XML doc comments (`/// <summary>`) on all public types and members explaining why a pattern or technique is applied. XML documentation generation (`<GenerateDocumentationFile>true</GenerateDocumentationFile>`) is enforced for all `src/` projects in `Directory.Build.props` (0 `CS1591` warnings).
 5. **Formatting**: Follow vertical coding style for LINQ queries and chained methods.
 6. **Tests**: Every new feature, pattern, or demo must have a corresponding xUnit test in `tests/DotNetMastery.Tests/`. Run `dotnet test` to verify passing status before submitting changes.

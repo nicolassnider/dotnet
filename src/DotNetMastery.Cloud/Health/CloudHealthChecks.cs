@@ -12,12 +12,18 @@ public class CloudStorageHealthCheck : IHealthCheck
     private readonly IBlobStorageService _storageService;
     private readonly string _healthContainer;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="CloudStorageHealthCheck"/>.
+    /// </summary>
+    /// <param name="storageService">Cloud blob storage service to probe.</param>
+    /// <param name="healthContainer">Target container or bucket probed for connectivity.</param>
     public CloudStorageHealthCheck(IBlobStorageService storageService, string healthContainer = "healthcheck")
     {
         _storageService = storageService;
         _healthContainer = healthContainer;
     }
 
+    /// <inheritdoc />
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)

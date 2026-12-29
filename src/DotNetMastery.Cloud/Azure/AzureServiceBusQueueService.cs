@@ -14,10 +14,12 @@ namespace DotNetMastery.Cloud.Azure;
 /// </summary>
 public class AzureServiceBusQueueService : IMessageQueueService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Azure;
 
     private readonly ConcurrentDictionary<string, ConcurrentQueue<CloudMessage<string>>> _queues = new();
 
+    /// <inheritdoc />
     public Task PublishMessageAsync<T>(string queueOrTopic, T message, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(queueOrTopic);
@@ -34,6 +36,7 @@ public class AzureServiceBusQueueService : IMessageQueueService
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<CloudMessage<T>>> ReceiveMessagesAsync<T>(
         string queueOrSubscription,
         int maxMessages = 10,
@@ -73,8 +76,10 @@ public class AzureServiceBusQueueService : IMessageQueueService
 /// </summary>
 public class AzureManagedIdentityService : ICloudIdentityService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Azure;
 
+    /// <inheritdoc />
     public Task<CloudIdentityToken> AcquireTokenAsync(string scopeOrAudience, CancellationToken ct = default)
     {
         // DefaultAzureCredential simulates acquiring a JWT bearer token for the target Azure resource

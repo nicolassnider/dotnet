@@ -37,10 +37,10 @@ Colección consolidada de conceptos, buenas prácticas y preguntas frecuentes de
 
 ### Cloud Engineering (GCP, Azure, AWS)
 - [Comparativa de Servicios Cloud en .NET](#comparativa-de-servicios-cloud-en-net)
-- [Identidad y Autenticación Passwordless](#identidad-y-autenticacion-passwordless)
+- [Identidad y Autenticación Passwordless](#identidad-y-autenticación-passwordless)
 - [Object y Blob Storage en .NET](#object-y-blob-storage-en-net)
 - [Manejo de Secretos y Llaves](#manejo-de-secretos-y-llaves)
-- [Mensajería y Eventos Asíncronos](#mensajería-y-eventos-asincronos)
+- [Mensajería y Eventos Asíncronos](#mensajería-y-eventos-asíncronos)
 - [Health Checks y Resiliencia en Contenedores](#health-checks-y-resiliencia-en-contenedores)
 - [Preguntas de Entrevista sobre Cloud](#preguntas-de-entrevista-sobre-cloud)
 
@@ -2181,6 +2181,30 @@ public class SecurityHeadersMiddleware
     }
 }
 ```
+
+---
+
+### Hashing Seguro de Contraseñas (PBKDF2)
+
+Nunca almacenes contraseñas en texto plano ni con hashes rápidos (MD5, SHA-1, SHA-256 directo). Utiliza funciones lentas con salt criptográfico único por usuario (`RandomNumberGenerator.GetBytes`) y comparación en tiempo constante (`CryptographicOperations.FixedTimeEquals`) para evitar ataques de canal lateral (*timing attacks*):
+
+```csharp
+using System.Security.Cryptography;
+
+// Formato persistido: {iteraciones}.{salt-base64}.{hash-base64}
+byte[] salt = RandomNumberGenerator.GetBytes(16); // 128 bits CSPRNG
+byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
+    password: plainTextPassword,
+    salt: salt,
+    iterations: 100_000,
+    hashAlgorithm: HashAlgorithmName.SHA512,
+    outputLength: 32);
+
+// Verificación segura en tiempo constante (evita timing attacks)
+bool isValid = CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
+```
+
+> 💡 **En producción:** Valida un rango acotado de iteraciones (p. ej. `50,000`–`1,000,000`) al verificar hashes almacenados para mitigar ataques DoS de CPU, o utiliza `IPasswordHasher<TUser>` de ASP.NET Core Identity / **Argon2id**.
 
 ---
 

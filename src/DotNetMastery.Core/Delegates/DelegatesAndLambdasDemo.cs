@@ -64,6 +64,10 @@ public static class DelegatesAndLambdasDemo
     // 3. Delegate vs Event Encapsulation
     // ==========================================
 
+    /// <summary>
+    /// Delegate signature for notification callbacks accepting a message payload.
+    /// </summary>
+    /// <param name="message">The notification message delivered to subscribers.</param>
     public delegate void NotificationHandler(string message);
 
     /// <summary>
@@ -71,9 +75,15 @@ public static class DelegatesAndLambdasDemo
     /// </summary>
     public class UnsafeNotifier
     {
-        // ❌ Vulnerable: external code can do 'notifier.OnNotify = null;' and wipe all other listeners!
+        /// <summary>
+        /// Public delegate field exposed directly (anti-pattern: callers can reassign or set it to <see langword="null"/>, wiping all listeners).
+        /// </summary>
         public NotificationHandler? OnNotifyDelegate;
 
+        /// <summary>
+        /// Invokes all handlers attached to <see cref="OnNotifyDelegate"/>.
+        /// </summary>
+        /// <param name="message">The message to broadcast.</param>
         public void Notify(string message) => OnNotifyDelegate?.Invoke(message);
     }
 
@@ -83,9 +93,15 @@ public static class DelegatesAndLambdasDemo
     /// </summary>
     public class SafeNotifier
     {
-        // ✅ Encapsulated: external code can only use += or -=
+        /// <summary>
+        /// Encapsulated notification event; external subscribers can only attach (<c>+=</c>) or detach (<c>-=</c>).
+        /// </summary>
         public event NotificationHandler? OnNotify;
 
+        /// <summary>
+        /// Raises <see cref="OnNotify"/> with the supplied message.
+        /// </summary>
+        /// <param name="message">The message to broadcast.</param>
         public void Notify(string message) => OnNotify?.Invoke(message);
     }
 }

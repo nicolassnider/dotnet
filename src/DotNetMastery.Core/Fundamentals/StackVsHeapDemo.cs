@@ -18,11 +18,22 @@ namespace DotNetMastery.Core.Fundamentals;
 /// </summary>
 public static class StackVsHeapDemo
 {
+    /// <summary>
+    /// Value-type 2D point demonstrating copy-by-value semantics on assignment.
+    /// </summary>
     public struct PointValue
     {
+        /// <summary>Gets or sets the horizontal coordinate.</summary>
         public int X { get; set; }
+
+        /// <summary>Gets or sets the vertical coordinate.</summary>
         public int Y { get; set; }
 
+        /// <summary>
+        /// Initializes a new <see cref="PointValue"/> with the given coordinates.
+        /// </summary>
+        /// <param name="x">Horizontal coordinate.</param>
+        /// <param name="y">Vertical coordinate.</param>
         public PointValue(int x, int y)
         {
             X = x;
@@ -30,11 +41,22 @@ public static class StackVsHeapDemo
         }
     }
 
+    /// <summary>
+    /// Reference-type 2D point demonstrating copy-by-reference semantics on assignment.
+    /// </summary>
     public class PointReference
     {
+        /// <summary>Gets or sets the horizontal coordinate.</summary>
         public int X { get; set; }
+
+        /// <summary>Gets or sets the vertical coordinate.</summary>
         public int Y { get; set; }
 
+        /// <summary>
+        /// Initializes a new <see cref="PointReference"/> with the given coordinates.
+        /// </summary>
+        /// <param name="x">Horizontal coordinate.</param>
+        /// <param name="y">Vertical coordinate.</param>
         public PointReference(int x, int y)
         {
             X = x;

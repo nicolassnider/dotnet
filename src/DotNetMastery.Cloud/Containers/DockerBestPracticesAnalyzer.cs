@@ -7,7 +7,10 @@ namespace DotNetMastery.Cloud.Containers;
 /// </summary>
 public enum DockerAuditSeverity
 {
+    /// <summary>Non-blocking best-practice recommendation.</summary>
     Warning,
+
+    /// <summary>Critical configuration defect likely to cause runtime, security, or build failures.</summary>
     Error
 }
 
@@ -44,10 +47,19 @@ public sealed record ContainerRuntimeInfo(
 /// </summary>
 public static partial class DockerBestPracticesAnalyzer
 {
+    /// <summary>Rule ID for mapping or exposing port 80 instead of 8080 on .NET 8+ images.</summary>
     public const string RulePort80 = "DOCKER001";
+
+    /// <summary>Rule ID for running the container process as root instead of <c>USER $APP_UID</c>.</summary>
     public const string RuleRootUser = "DOCKER002";
+
+    /// <summary>Rule ID for copying the full source tree before <c>dotnet restore</c>.</summary>
     public const string RuleCopyBeforeRestore = "DOCKER003";
+
+    /// <summary>Rule ID for using shell-form <c>ENTRYPOINT</c> instead of JSON exec form.</summary>
     public const string RuleShellEntrypoint = "DOCKER004";
+
+    /// <summary>Rule ID for referencing <c>localhost</c>/<c>127.0.0.1</c> in containerized connection strings.</summary>
     public const string RuleLocalhostConnection = "DOCKER005";
 
     /// <summary>

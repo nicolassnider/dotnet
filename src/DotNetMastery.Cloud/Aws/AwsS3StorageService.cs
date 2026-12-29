@@ -14,16 +14,22 @@ namespace DotNetMastery.Cloud.Aws;
 /// </summary>
 public class AwsS3StorageService : IBlobStorageService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Aws;
 
     private readonly string _region;
     private readonly ConcurrentDictionary<string, byte[]> _s3Store = new();
 
+    /// <summary>
+    /// Initializes a new simulated AWS S3 storage service for the specified region.
+    /// </summary>
+    /// <param name="region">AWS region code used when formatting virtual-hosted S3 URIs.</param>
     public AwsS3StorageService(string region = "us-east-1")
     {
         _region = region;
     }
 
+    /// <inheritdoc />
     public async Task<string> UploadBlobAsync(
         string containerOrBucket,
         string blobName,
@@ -45,6 +51,7 @@ public class AwsS3StorageService : IBlobStorageService
         return $"https://{containerOrBucket}.s3.{_region}.amazonaws.com/{blobName}";
     }
 
+    /// <inheritdoc />
     public Task<Stream?> DownloadBlobAsync(
         string containerOrBucket,
         string blobName,
@@ -60,6 +67,7 @@ public class AwsS3StorageService : IBlobStorageService
         return Task.FromResult<Stream?>(null);
     }
 
+    /// <inheritdoc />
     public Task<bool> BlobExistsAsync(
         string containerOrBucket,
         string blobName,
@@ -69,6 +77,7 @@ public class AwsS3StorageService : IBlobStorageService
         return Task.FromResult(_s3Store.ContainsKey(key));
     }
 
+    /// <inheritdoc />
     public Task<bool> DeleteBlobAsync(
         string containerOrBucket,
         string blobName,

@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetMastery.WebApi.Controllers;
 
+/// <summary>
+/// Demonstrates OAuth 2.0 / JWT login, role-based authorization, OWASP BOLA/IDOR resource ownership checks,
+/// and SSRF outbound URL validation.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class AuthController : ControllerBase
@@ -27,14 +31,30 @@ public class AuthController : ControllerBase
         new(3, "user_999", "Company Financial Audit")
     ];
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="AuthController"/>.
+    /// </summary>
+    /// <param name="jwtService">JWT token issuer and validator.</param>
     public AuthController(JwtTokenService jwtService)
     {
         _jwtService = jwtService;
     }
 
+    /// <summary>Request payload for credential-based login.</summary>
+    /// <param name="Email">Registered account email address.</param>
+    /// <param name="Password">Plaintext password verified against the stored PBKDF2 hash.</param>
     public record LoginRequest(string Email, string Password);
+
+    /// <summary>Response payload containing an issued OAuth 2.0 Bearer access token.</summary>
+    /// <param name="AccessToken">Signed JWT access token.</param>
+    /// <param name="TokenType">Token scheme (<c>Bearer</c>).</param>
+    /// <param name="ExpiresInSeconds">Token lifetime in seconds.</param>
     public record LoginResponse(string AccessToken, string TokenType, int ExpiresInSeconds);
 
+    /// <summary>
+    /// Authenticates a user and issues a signed JWT Bearer token.
+    /// </summary>
+    /// <param name="request">User credentials.</param>
     [HttpPost("login")]
     [AllowAnonymous]
     public IActionResult Login([FromBody] LoginRequest request)
@@ -60,6 +80,9 @@ public class AuthController : ControllerBase
         return Ok(new LoginResponse(token, "Bearer", 3600));
     }
 
+    /// <summary>
+    /// Returns identity claims for the currently authenticated caller.
+    /// </summary>
     [HttpGet("me")]
     [Authorize]
     public IActionResult GetCurrentUserProfile()
@@ -77,6 +100,9 @@ public class AuthController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Administrative endpoint restricted to callers holding the <c>Admin</c> role.
+    /// </summary>
     [HttpGet("admin-only")]
     [Authorize(Roles = "Admin")]
     public IActionResult GetAdminDashboard()
@@ -88,6 +114,10 @@ public class AuthController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Retrieves a document after enforcing OWASP A01 (BOLA/IDOR) ownership or admin authorization.
+    /// </summary>
+    /// <param name="id">Target document identifier.</param>
     [HttpGet("document/{id:int}")]
     [Authorize]
     public IActionResult GetDocumentWithIdorProtection(int id)
@@ -118,8 +148,14 @@ public class AuthController : ControllerBase
         return Ok(document);
     }
 
+    /// <summary>Request payload containing an outbound URL to validate against SSRF rules.</summary>
+    /// <param name="Url">Destination URL to inspect.</param>
     public record ValidateUrlRequest(string Url);
 
+    /// <summary>
+    /// Validates whether a target URL is safe for server-side outbound HTTP requests (OWASP A10 SSRF defense).
+    /// </summary>
+    /// <param name="request">URL validation request.</param>
     [HttpPost("validate-url")]
     [Authorize]
     public IActionResult ValidateSsrfUrl([FromBody] ValidateUrlRequest request)

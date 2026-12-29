@@ -2,12 +2,12 @@
 
 [![.NET Version](https://img.shields.io/badge/.NET-11.0%20%7C%20C%23%2013-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Tests Status](https://img.shields.io/badge/Tests-82%20Passed%20(100%25)-brightgreen)](https://github.com/dotnet/core)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Multi-Cloud](https://img.shields.io/badge/Cloud-Azure%20%7C%20AWS%20%7C%20GCP-orange)](#5-run-and-test-the-aspnet-core-web-api)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Multi-Cloud](https://img.shields.io/badge/Cloud-Azure%20%7C%20AWS%20%7C%20GCP-orange)](#-solution-architecture)
 [![Docker](https://img.shields.io/badge/Docker-Multi--Stage%20%7C%20Non--Root%208080-2496ED?logo=docker)](#6-run-with-docker--docker-compose)
 [![Security](https://img.shields.io/badge/Security-OAuth%202.0%20%7C%20OWASP%20Top%2010-red)](#5-run-and-test-the-aspnet-core-web-api)
 
-A modular, enterprise-grade practical .NET reference solution that turns the theory and interview concepts from [dotnet_tips.md](file:///c:/repos/dotnet/dotnet_tips.md) into clean, runnable, benchmarked, and fully tested production C# code.
+A modular, enterprise-grade practical .NET reference solution that turns the theory and interview concepts from [dotnet_tips.md](dotnet_tips.md) into clean, runnable, benchmarked, and fully tested production C# code.
 
 All source code, identifiers, XML comments, and technical documentation are written in **English**.
 
@@ -17,11 +17,11 @@ All source code, identifiers, XML comments, and technical documentation are writ
 
 Most technical guides and interview cheat sheets explain concepts in isolation through hypothetical snippets. **DotNetMastery** bridges the gap between theory and real-world implementation:
 
-1. **Concrete Implementations over Theory**: Every topic in `dotnet_tips.md` (from Stack vs Heap and Span slicing to OAuth 2.0 PKCE and multi-cloud abstractions) has real, runnable C# code.
+1. **Concrete Implementations over Theory**: Every topic in `dotnet_tips.md` (from Stack vs Heap and Span slicing to OAuth 2.0 PKCE, multi-cloud abstractions, and Docker/.NET containerization) has real, runnable C# code.
 2. **Empirical Benchmarks & Proofs**: High-performance claims (e.g. `Span<T>` vs `Substring()` or `ValueTask<T>` hot-path caching) are proven through live micro-benchmarks and memory measurement.
 3. **Multi-Cloud Portability**: Demonstrates unified abstractions for Azure, AWS, and GCP (Storage, Secrets, Queues, and Passwordless Identity) allowing zero-vendor-lockin architectures.
 4. **Defense-in-Depth Security**: Production implementations of PBKDF2 password hashing, strict JWT token validation, OWASP security headers, and defenses against BOLA/IDOR and SSRF.
-5. **AI Agent / LLM Friendly**: Standardized with [AGENTS.md](file:///c:/repos/dotnet/AGENTS.md) and [.github/copilot-instructions.md](file:///c:/repos/dotnet/.github/copilot-instructions.md) for automated workflows.
+5. **AI Agent / LLM Friendly**: Standardized with [AGENTS.md](AGENTS.md), [.github/copilot-instructions.md](.github/copilot-instructions.md), and enforced XML documentation generation (`GenerateDocumentationFile=true` across all `src/` projects).
 
 ---
 
@@ -239,7 +239,7 @@ docker compose up --build
 
 ## 📚 Topic Mapping to Documentation & Code
 
-| Concept in [dotnet_tips.md](file:///c:/repos/dotnet/dotnet_tips.md) | Source Implementation | Test Verification |
+| Concept in [dotnet_tips.md](dotnet_tips.md) | Source Implementation | Test Verification |
 |---|---|---|
 | **Stack vs Heap & Types** | `src/DotNetMastery.Core/Fundamentals/StackVsHeapDemo.cs` | `CoreTests.cs` |
 | **Boxing & Unboxing** | `src/DotNetMastery.Core/Fundamentals/BoxingUnboxingDemo.cs` | `CoreTests.cs` |
@@ -265,7 +265,7 @@ docker compose up --build
 ## 🤖 AI Agents & Developer Conventions
 
 When working with LLMs (Copilot, Gemini, Claude, Cursor) or extending this codebase:
-- Review [AGENTS.md](file:///c:/repos/dotnet/AGENTS.md) for full architecture context and agent conventions.
-- Review [.github/copilot-instructions.md](file:///c:/repos/dotnet/.github/copilot-instructions.md) for style rules.
-- Enforce file-scoped namespaces, nullable reference types, and vertical LINQ style.
+- Review [AGENTS.md](AGENTS.md) for full architecture context and agent conventions.
+- Review [.github/copilot-instructions.md](.github/copilot-instructions.md) for style rules.
+- Enforce file-scoped namespaces, nullable reference types, vertical LINQ style, and complete English XML doc comments (enforced via `GenerateDocumentationFile=true` in `Directory.Build.props`).
 - Ensure all 82 tests pass prior to submitting pull requests: `dotnet test DotNetMastery.sln`.

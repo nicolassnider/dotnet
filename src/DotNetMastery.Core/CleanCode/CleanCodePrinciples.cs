@@ -8,12 +8,24 @@ namespace DotNetMastery.Core.CleanCode;
 /// </summary>
 public static class CleanCodePrinciples
 {
+    /// <summary>
+    /// Represents a user profile used to demonstrate clean-code access and LINQ filtering patterns.
+    /// </summary>
     public class UserProfile
     {
+        /// <summary>Gets or sets the unique username.</summary>
         public string Username { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the user's email address.</summary>
         public string Email { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the user's age in years.</summary>
         public int Age { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the account is currently active.</summary>
         public bool IsActive { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the account has been soft-deleted.</summary>
         public bool IsDeleted { get; set; }
     }
 

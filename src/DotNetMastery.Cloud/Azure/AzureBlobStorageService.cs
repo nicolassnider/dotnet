@@ -17,16 +17,22 @@ namespace DotNetMastery.Cloud.Azure;
 /// </summary>
 public class AzureBlobStorageService : IBlobStorageService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Azure;
 
     private readonly string _storageAccountName;
     private readonly ConcurrentDictionary<string, byte[]> _blobStore = new();
 
+    /// <summary>
+    /// Initializes a new simulated Azure Blob Storage service for the specified storage account.
+    /// </summary>
+    /// <param name="storageAccountName">Azure storage account name used in canonical blob URIs.</param>
     public AzureBlobStorageService(string storageAccountName = "mystorageacct")
     {
         _storageAccountName = storageAccountName;
     }
 
+    /// <inheritdoc />
     public async Task<string> UploadBlobAsync(
         string containerOrBucket,
         string blobName,
@@ -48,6 +54,7 @@ public class AzureBlobStorageService : IBlobStorageService
         return $"https://{_storageAccountName}.blob.core.windows.net/{containerOrBucket}/{blobName}";
     }
 
+    /// <inheritdoc />
     public Task<Stream?> DownloadBlobAsync(
         string containerOrBucket,
         string blobName,
@@ -63,6 +70,7 @@ public class AzureBlobStorageService : IBlobStorageService
         return Task.FromResult<Stream?>(null);
     }
 
+    /// <inheritdoc />
     public Task<bool> BlobExistsAsync(
         string containerOrBucket,
         string blobName,
@@ -72,6 +80,7 @@ public class AzureBlobStorageService : IBlobStorageService
         return Task.FromResult(_blobStore.ContainsKey(key));
     }
 
+    /// <inheritdoc />
     public Task<bool> DeleteBlobAsync(
         string containerOrBucket,
         string blobName,

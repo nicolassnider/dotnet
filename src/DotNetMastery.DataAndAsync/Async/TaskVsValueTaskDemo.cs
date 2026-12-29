@@ -13,15 +13,28 @@ namespace DotNetMastery.DataAndAsync.Async;
 /// </summary>
 public static class TaskVsValueTaskDemo
 {
+    /// <summary>
+    /// Cached user profile DTO returned by <see cref="UserService"/>.
+    /// </summary>
+    /// <param name="Id">Unique user identifier.</param>
+    /// <param name="Username">Login username.</param>
+    /// <param name="Email">Contact email address.</param>
     public record UserProfile(int Id, string Username, string Email);
 
+    /// <summary>
+    /// Demonstrates hot-path cache hits using <see cref="Task{TResult}"/> vs. <see cref="ValueTask{TResult}"/>.
+    /// </summary>
     public class UserService
     {
         private readonly Dictionary<int, UserProfile> _cache = new();
         private int _networkCallCount;
 
+        /// <summary>Gets the total number of simulated remote network fetches performed on cache misses.</summary>
         public int NetworkCallCount => _networkCallCount;
 
+        /// <summary>
+        /// Initializes a new <see cref="UserService"/> pre-seeded with two cached user profiles.
+        /// </summary>
         public UserService()
         {
             // Seed local cache

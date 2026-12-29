@@ -7,13 +7,20 @@ namespace DotNetMastery.Performance.Span;
 /// <b>Allocation Nuances:</b>
 /// <list type="bullet">
 ///   <item><description><c>Substring</c> creates new heap string instances for every extracted slice, multiplying transient GC pressure.</description></item>
-///   <item><description><c>ParseWithSpan</c> eliminates intermediate transient string allocations for numeric parsing (<see cref="int.Parse(ReadOnlySpan{char})"/>), but still allocates the final <see cref="ParsedLogEntry"/> record and the retained status string.</description></item>
-///   <item><description><c>IsActiveStatusWithSpan</c> demonstrates true zero-allocation inspection using <see cref="MemoryExtensions.SequenceEqual{T}"/> directly over existing memory.</description></item>
+///   <item><description><c>ParseWithSpan</c> eliminates intermediate transient string allocations for numeric parsing (<see cref="int.Parse(ReadOnlySpan{char}, IFormatProvider?)"/>), but still allocates the final <see cref="ParsedLogEntry"/> record and the retained status string.</description></item>
+///   <item><description><c>IsActiveStatusWithSpan</c> demonstrates true zero-allocation inspection using <see cref="MemoryExtensions.SequenceEqual{T}(ReadOnlySpan{T}, ReadOnlySpan{T})"/> directly over existing memory.</description></item>
 /// </list>
 /// </para>
 /// </summary>
 public static class SpanParsingDemo
 {
+    /// <summary>
+    /// Represents a parsed structured log line of format <c>LOG_YYYY-MM-DD_STATUS</c>.
+    /// </summary>
+    /// <param name="Year">Four-digit calendar year.</param>
+    /// <param name="Month">Two-digit calendar month.</param>
+    /// <param name="Day">Two-digit day of month.</param>
+    /// <param name="Status">Trailing status label (e.g., <c>ACTIVE</c>).</param>
     public record ParsedLogEntry(int Year, int Month, int Day, string Status);
 
     /// <summary>
@@ -37,9 +44,9 @@ public static class SpanParsingDemo
     }
 
     /// <summary>
-    /// ✅ Reduced-allocation approach: eliminates intermediate transient string allocations for numeric parsing.
-    /// Uses slices with <see cref="ReadOnlySpan{char}"/>.
-    /// Note: Materializes only the final record and the persisted status string.
+    /// Reduced-allocation approach: eliminates intermediate transient string allocations for numeric parsing
+    /// by slicing with <see cref="ReadOnlySpan{T}"/> (<c>ReadOnlySpan&lt;char&gt;</c>).
+    /// Materializes only the final record and the persisted status string.
     /// </summary>
     public static ParsedLogEntry ParseWithSpan(string rawLog)
     {

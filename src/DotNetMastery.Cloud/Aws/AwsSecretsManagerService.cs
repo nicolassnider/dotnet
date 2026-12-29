@@ -14,16 +14,22 @@ namespace DotNetMastery.Cloud.Aws;
 /// </summary>
 public class AwsSecretsManagerService : ISecretManagerService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Aws;
 
     private readonly string _region;
     private readonly ConcurrentDictionary<string, string> _secrets = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Initializes a new simulated AWS Secrets Manager client for the specified region.
+    /// </summary>
+    /// <param name="region">AWS region identifier.</param>
     public AwsSecretsManagerService(string region = "us-east-1")
     {
         _region = region;
     }
 
+    /// <inheritdoc />
     public Task<string?> GetSecretAsync(string secretName, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
@@ -31,6 +37,7 @@ public class AwsSecretsManagerService : ISecretManagerService
         return Task.FromResult(value);
     }
 
+    /// <inheritdoc />
     public Task SetSecretAsync(string secretName, string secretValue, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
@@ -49,10 +56,12 @@ public class AwsSecretsManagerService : ISecretManagerService
 /// </summary>
 public class AwsSqsQueueService : IMessageQueueService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Aws;
 
     private readonly ConcurrentDictionary<string, ConcurrentQueue<CloudMessage<string>>> _queues = new();
 
+    /// <inheritdoc />
     public Task PublishMessageAsync<T>(string queueOrTopic, T message, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(queueOrTopic);
@@ -69,6 +78,7 @@ public class AwsSqsQueueService : IMessageQueueService
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<CloudMessage<T>>> ReceiveMessagesAsync<T>(
         string queueOrSubscription,
         int maxMessages = 10,
@@ -107,8 +117,10 @@ public class AwsSqsQueueService : IMessageQueueService
 /// </summary>
 public class AwsIamIdentityService : ICloudIdentityService
 {
+    /// <inheritdoc />
     public CloudProvider Provider => CloudProvider.Aws;
 
+    /// <inheritdoc />
     public Task<CloudIdentityToken> AcquireTokenAsync(string scopeOrAudience, CancellationToken ct = default)
     {
         var token = new CloudIdentityToken(
