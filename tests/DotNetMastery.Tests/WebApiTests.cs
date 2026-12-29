@@ -112,6 +112,18 @@ public class WebApiTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task HealthCheckEndpoints_ShouldReturnHealthyForContainerProbes(string probePath)
+    {
+        var response = await _client.GetAsync(probePath);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string body = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Healthy", body);
+    }
+
     // Helper DTO for deserialization in tests
     private record DiLifecycleItem(Guid FirstInstanceId, Guid SecondInstanceId, bool AreIdentical);
     private record DiLifecycleResponse(DiLifecycleItem Transient, DiLifecycleItem Scoped, DiLifecycleItem Singleton);

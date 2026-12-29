@@ -13,6 +13,7 @@ using DotNetMastery.Performance.Memory;
 using DotNetMastery.Performance.Span;
 using Microsoft.EntityFrameworkCore;
 using DotNetMastery.Cloud.Abstractions;
+using DotNetMastery.Cloud.Containers;
 using DotNetMastery.Cloud.Factory;
 using DotNetMastery.Core.Security;
 using DotNetMastery.WebApi.Security;
@@ -40,9 +41,10 @@ while (true)
     Console.WriteLine("  4. Performance & Memory (Memory Leaks, ArrayPool, Span vs Substring)");
     Console.WriteLine("  5. Cloud Engineering (Azure, AWS, GCP basics & multi-cloud abstractions)");
     Console.WriteLine("  6. Security (OAuth 2.0 / JWT, Password Hashing, OWASP Mitigations)");
-    Console.WriteLine("  7. Run ALL Demonstrations");
+    Console.WriteLine("  7. Docker & Containers (5 Common .NET Pitfalls Audit & Runtime Diagnostics)");
+    Console.WriteLine("  8. Run ALL Demonstrations");
     Console.WriteLine("  0. Exit");
-    Console.Write("\nEnter choice [0-7]: ");
+    Console.Write("\nEnter choice [0-8]: ");
 
     var input = Console.ReadLine()?.Trim();
     Console.WriteLine();
@@ -68,13 +70,16 @@ while (true)
             RunSecurityDemo();
             break;
         case "7":
+            RunDockerAndContainersDemo();
+            break;
+        case "8":
             await RunAllDemosAsync();
             break;
         case "0" or "exit" or "q":
             Console.WriteLine("Exiting. Keep mastering .NET!");
             return;
         default:
-            Console.WriteLine("Invalid option, please choose between 0 and 7.");
+            Console.WriteLine("Invalid option, please choose between 0 and 8.");
             break;
     }
 }
@@ -87,6 +92,7 @@ async Task RunAllDemosAsync()
     await RunPerformanceAndMemoryDemoAsync();
     await RunCloudEngineeringDemoAsync();
     RunSecurityDemo();
+    RunDockerAndContainersDemo();
     Console.ForegroundColor = ConsoleColor.Green;
     Console.WriteLine("\n[✔] All demonstrations completed successfully!");
     Console.ResetColor();
@@ -383,4 +389,74 @@ void RunSecurityDemo()
     string dangerousUrl = "https://169.254.169.254/latest/meta-data/";
     Console.WriteLine($"[OWASP A10 - SSRF Defense] URL '{safeUrl}' Safe: {OwaspMitigations.IsSafeOutboundUrl(safeUrl)}");
     Console.WriteLine($"[OWASP A10 - SSRF Defense] URL '{dangerousUrl}' Blocked: {!OwaspMitigations.IsSafeOutboundUrl(dangerousUrl)}");
+}
+
+void RunDockerAndContainersDemo()
+{
+    PrintSectionHeader("Docker & Containers (.NET 8+ Best Practices)");
+
+    // 1. Runtime container diagnostics
+    var runtime = DockerBestPracticesAnalyzer.GetRuntimeDiagnostics();
+    Console.WriteLine($"[Runtime] InContainer={runtime.IsRunningInContainer}, HTTP Ports='{runtime.ConfiguredHttpPorts}', PID={runtime.ProcessId}");
+
+    // 2. Audit an anti-pattern Dockerfile containing the classic .NET container pitfalls
+    const string badDockerfile = """
+        FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+        WORKDIR /src
+        COPY . .
+        RUN dotnet restore
+        RUN dotnet publish -c Release -o /app/publish
+
+        FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+        WORKDIR /app
+        EXPOSE 80
+        COPY --from=build /app/publish .
+        ENTRYPOINT dotnet DotNetMastery.WebApi.dll
+        """;
+
+    var badFindings = DockerBestPracticesAnalyzer.AnalyzeDockerfile(badDockerfile);
+    Console.WriteLine($"[Anti-Pattern Dockerfile] Detected {badFindings.Count} pitfalls:");
+    foreach (var finding in badFindings)
+    {
+        Console.WriteLine($"   - [{finding.RuleId}] {finding.Title}");
+    }
+
+    // 3. Audit containerized connection strings (localhost vs Compose service name)
+    var badConn = DockerBestPracticesAnalyzer.AnalyzeConnectionString("Host=localhost;Database=app", runningInContainer: true);
+    var goodConn = DockerBestPracticesAnalyzer.AnalyzeConnectionString("Host=db;Database=app", runningInContainer: true);
+    Console.WriteLine($"[Connection String - Container] 'Host=localhost' flagged: {badConn is not null} ({badConn?.RuleId}) | 'Host=db' clean: {goodConn is null}");
+
+    // 4. Audit the repository's actual Dockerfile & docker-compose.yml if present
+    string? repoRoot = FindRepoRoot();
+    if (repoRoot is not null)
+    {
+        string dockerfilePath = Path.Combine(repoRoot, "Dockerfile");
+        string composePath = Path.Combine(repoRoot, "docker-compose.yml");
+
+        if (File.Exists(dockerfilePath))
+        {
+            var repoDockerFindings = DockerBestPracticesAnalyzer.AnalyzeDockerfile(File.ReadAllText(dockerfilePath));
+            Console.WriteLine($"[Repo Dockerfile Audit] Findings: {repoDockerFindings.Count} (0 = Production Compliant)");
+        }
+
+        if (File.Exists(composePath))
+        {
+            var repoComposeFindings = DockerBestPracticesAnalyzer.AnalyzeComposeFile(File.ReadAllText(composePath));
+            Console.WriteLine($"[Repo docker-compose.yml Audit] Findings: {repoComposeFindings.Count} (0 = Production Compliant)");
+        }
+    }
+}
+
+static string? FindRepoRoot()
+{
+    var dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir is not null)
+    {
+        if (File.Exists(Path.Combine(dir.FullName, "DotNetMastery.sln")))
+        {
+            return dir.FullName;
+        }
+        dir = dir.Parent;
+    }
+    return null;
 }

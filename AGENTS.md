@@ -14,6 +14,9 @@ The repository uses standard .NET enterprise solution conventions organized unde
 DotNetMastery/
 ├── DotNetMastery.sln                  # Primary Visual Studio / .NET CLI solution
 ├── Directory.Build.props              # Centralized MSBuild configuration (net11.0, Nullable, etc.)
+├── Dockerfile                         # Production multi-stage WebApi image (port 8080, USER $APP_UID, exec ENTRYPOINT)
+├── docker-compose.yml                 # WebApi + PostgreSQL Compose stack using service-name DNS (Host=db)
+├── .dockerignore                      # Excludes bin/, obj/, .git/, tests/ from Docker build context
 ├── .editorconfig                      # Code formatting, file-scoped namespaces, style rules
 ├── .gitignore                         # .NET gitignore rules (ignoring bin/, obj/, .vs/)
 ├── AGENTS.md                          # Instructions and context for AI agents and LLMs
@@ -59,11 +62,12 @@ DotNetMastery/
 │   │   └── Span/
 │   │       └── SpanParsingDemo.cs     # Substring heap allocations vs ReadOnlySpan<char> zero allocations
 │   │
-│   ├── DotNetMastery.Cloud/           # Multi-cloud architecture (Azure, AWS, GCP basics)
+│   ├── DotNetMastery.Cloud/           # Multi-cloud architecture (Azure, AWS, GCP) & Container diagnostics
 │   │   ├── Abstractions/              # IBlobStorageService, ISecretManagerService, IMessageQueueService, ICloudIdentityService
 │   │   ├── Azure/                     # Azure Blob Storage, Key Vault, Service Bus, DefaultAzureCredential
 │   │   ├── Aws/                       # AWS S3, Secrets Manager, SQS, IAM / IRSA
 │   │   ├── Gcp/                       # GCP Cloud Storage, Secret Manager, Cloud Pub/Sub, Workload Identity
+│   │   ├── Containers/                # DockerBestPracticesAnalyzer (5 .NET Docker pitfalls) & container runtime info
 │   │   ├── Factory/                   # CloudServiceFactory & provider resolution
 │   │   └── Health/                    # CloudStorageHealthCheck for Kubernetes probes
 │   │
@@ -93,8 +97,9 @@ DotNetMastery/
         ├── DataAndAsyncTests.cs       # Tests for LINQ rules, 11 Async rules, and ValueTask
         ├── PerformanceTests.cs        # Tests for memory leak fixes, bounded cache, and Span parsing
         ├── CloudTests.cs              # Multi-cloud tests for Azure, AWS, and GCP implementations
+        ├── DockerTests.cs             # Tests for 5 .NET Docker pitfalls & repo Dockerfile/Compose compliance
         ├── SecurityTests.cs           # Tests for JWT, PBKDF2 hashing, IDOR, SSRF, and OWASP headers
-        └── WebApiTests.cs             # Integration tests (WebApplicationFactory) for Web API endpoints
+        └── WebApiTests.cs             # Integration tests (WebApplicationFactory) for Web API endpoints & health probes
 ```
 
 ---
@@ -125,6 +130,14 @@ dotnet run --project src/DotNetMastery.Cli -- --all
 dotnet run --project src/DotNetMastery.WebApi
 ```
 
+### Build and run with Docker / Docker Compose
+```shell
+docker build -t dotnetmastery-webapi .
+docker run --rm -p 5000:8080 dotnetmastery-webapi
+# Or full stack with Compose:
+docker compose up --build
+```
+
 ---
 
 ## 3. Topic Mapping to Source Code & Tests
@@ -153,6 +166,7 @@ dotnet run --project src/DotNetMastery.WebApi
 | **OAuth 2.0, OIDC & JWT Bearer Auth** | `src/DotNetMastery.WebApi/Security/JwtTokenService.cs` | `SecurityTests.cs` |
 | **OWASP Top 10 (IDOR, Injection, SSRF, Headers)** | `src/DotNetMastery.Core/Security/OwaspMitigations.cs` | `SecurityTests.cs` |
 | **Password Hashing (PBKDF2 & Constant-Time)** | `src/DotNetMastery.Core/Security/PasswordHasher.cs` | `SecurityTests.cs` |
+| **Docker & Containers (5 Pitfalls, Multi-Stage, Compose)** | `Dockerfile`, `docker-compose.yml`, `src/DotNetMastery.Cloud/Containers/DockerBestPracticesAnalyzer.cs` | `DockerTests.cs`, `WebApiTests.cs` |
 
 ---
 

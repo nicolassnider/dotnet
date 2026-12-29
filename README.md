@@ -1,10 +1,11 @@
 # .NET Mastery — Enterprise Reference Solution & Showcase
 
 [![.NET Version](https://img.shields.io/badge/.NET-11.0%20%7C%20C%23%2013-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
-[![Tests Status](https://img.shields.io/badge/Tests-62%20Passed%20(100%25)-brightgreen)](https://github.com/dotnet/core)
+[![Tests Status](https://img.shields.io/badge/Tests-82%20Passed%20(100%25)-brightgreen)](https://github.com/dotnet/core)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Multi-Cloud](https://img.shields.io/badge/Cloud-Azure%20%7C%20AWS%20%7C%20GCP-orange)](#5-dotnetmasterycloud)
-[![Security](https://img.shields.io/badge/Security-OAuth%202.0%20%7C%20OWASP%20Top%2010-red)](#6-dotnetmasterywebapi)
+[![Multi-Cloud](https://img.shields.io/badge/Cloud-Azure%20%7C%20AWS%20%7C%20GCP-orange)](#5-run-and-test-the-aspnet-core-web-api)
+[![Docker](https://img.shields.io/badge/Docker-Multi--Stage%20%7C%20Non--Root%208080-2496ED?logo=docker)](#6-run-with-docker--docker-compose)
+[![Security](https://img.shields.io/badge/Security-OAuth%202.0%20%7C%20OWASP%20Top%2010-red)](#5-run-and-test-the-aspnet-core-web-api)
 
 A modular, enterprise-grade practical .NET reference solution that turns the theory and interview concepts from [dotnet_tips.md](file:///c:/repos/dotnet/dotnet_tips.md) into clean, runnable, benchmarked, and fully tested production C# code.
 
@@ -31,6 +32,10 @@ The solution is partitioned into modular, highly cohesive projects under `src/` 
 ```
 DotNetMastery.sln
 │
+├── Dockerfile                        # Multi-stage .NET 11 build (port 8080, USER $APP_UID, layer cache, exec ENTRYPOINT)
+├── docker-compose.yml                # Web API + PostgreSQL networking via service names (never localhost)
+├── .dockerignore                     # Excludes bin/, obj/, .git/, tests/ from Docker build context
+│
 ├── src/
 │   ├── DotNetMastery.Core/           # Fundamentals, keywords, delegates, and clean code principles
 │   │   ├── Fundamentals/             # Stack vs Heap, Boxing/Unboxing, ref/out, const/readonly, yield, Equals
@@ -53,11 +58,12 @@ DotNetMastery.sln
 │   │   ├── Memory/                   # Event leaks & IDisposable, Bounded cache, IMemoryCache, ArrayPool (LOH)
 │   │   └── Span/                     # Substring allocations vs ReadOnlySpan<char> zero-allocation slicing
 │   │
-│   ├── DotNetMastery.Cloud/          # Multi-cloud architecture (Azure, AWS, GCP)
+│   ├── DotNetMastery.Cloud/          # Multi-cloud architecture (Azure, AWS, GCP) & Container diagnostics
 │   │   ├── Abstractions/             # IBlobStorageService, ISecretManagerService, IMessageQueueService, ICloudIdentityService
 │   │   ├── Azure/                    # Azure Blob Storage, Key Vault, Service Bus, DefaultAzureCredential
 │   │   ├── Aws/                      # AWS S3, Secrets Manager, SQS, IAM Roles / IRSA
 │   │   ├── Gcp/                      # GCP Cloud Storage, Secret Manager, Cloud Pub/Sub, Workload Identity
+│   │   ├── Containers/               # DockerBestPracticesAnalyzer (5 .NET Docker pitfalls) & runtime diagnostics
 │   │   ├── Factory/                  # CloudServiceFactory for dynamic multi-cloud resolution
 │   │   └── Health/                   # CloudStorageHealthCheck for Kubernetes probes
 │   │
@@ -67,20 +73,21 @@ DotNetMastery.sln
 │   │   ├── Services/                 # DI Lifecycles: Transient, Scoped, Singleton
 │   │   ├── Models/                   # DTOs with DataAnnotations model validation
 │   │   ├── Controllers/              # AuthController (OAuth/OWASP), UsersController, DiLifecycleController
-│   │   └── Program.cs                # Ordered pipeline: CORS, Rate Limiting, JWT Auth, Correlation ID
+│   │   └── Program.cs                # Ordered pipeline: CORS, Rate Limiting, JWT Auth, Correlation ID, Health Probes
 │   │
 │   └── DotNetMastery.Cli/            # Interactive console runner showcasing all demos & benchmarks
 │       └── Program.cs                # Multi-topic menu runner with live micro-benchmarks
 │
 └── tests/
-    └── DotNetMastery.Tests/          # 62 automated xUnit tests & WebApplicationFactory integration tests
+    └── DotNetMastery.Tests/          # 82 automated xUnit tests & WebApplicationFactory integration tests
         ├── CoreTests.cs              # Language mechanics, copy semantics, boxing, keywords, delegates
         ├── PatternsTests.cs          # DI, Factory, Repository, Strategy, Singleton
         ├── DataAndAsyncTests.cs      # LINQ sorting/grouping, 11 Async rules, ValueTask
         ├── PerformanceTests.cs       # Memory leak prevention, Bounded cache eviction, Span parsing
         ├── CloudTests.cs             # Multi-cloud parity tests across Azure, AWS, and GCP
+        ├── DockerTests.cs            # 5 Docker + .NET pitfalls tests & live repo Dockerfile/Compose compliance
         ├── SecurityTests.cs          # PBKDF2 hashing, JWT signing/validation, IDOR, SSRF, OWASP headers
-        └── WebApiTests.cs            # End-to-end Web API integration tests
+        └── WebApiTests.cs            # End-to-end Web API integration tests & /health/live, /health/ready probes
 ```
 
 ---
@@ -105,12 +112,12 @@ dotnet build DotNetMastery.sln
 
 ---
 
-### 3. Run Automated Tests (62 Passing Tests)
+### 3. Run Automated Tests (82 Passing Tests)
 Execute the comprehensive test suite validating all rules and behaviors:
 ```shell
 dotnet test DotNetMastery.sln
 ```
-*Expected output: `Passed: 62, Failed: 0, Skipped: 0`.*
+*Expected output: `Passed: 82, Failed: 0, Skipped: 0`.*
 
 ---
 
@@ -132,6 +139,7 @@ dotnet run --project src/DotNetMastery.Cli -- --all
 - **Performance & Memory**: Event subscriber cleanup via `IDisposable`, `BoundedSmartCache` FIFO eviction, `ArrayPool<byte>` for Large Object Heap (>85KB), and a live **100,000-iteration micro-benchmark** proving `AsSpan()` is **~2.2x faster with zero heap allocations**.
 - **Cloud Engineering**: Unified storage upload, secret retrieval, and message queuing across **Azure, AWS, and GCP**.
 - **Security & OWASP**: PBKDF2 password hashing verification, signed JWT issuance, BOLA/IDOR ownership validation, and SSRF internal IP blocking.
+- **Docker & Containers**: Programmatic audit of the 5 classic .NET Docker pitfalls (port 8080, `USER $APP_UID`, restore layer caching, exec-form `ENTRYPOINT`, and Compose service names) plus live compliance validation of the repo's `Dockerfile` and `docker-compose.yml`.
 
 ---
 
@@ -205,6 +213,28 @@ Observe how Transient IDs differ while Scoped IDs stay identical within the same
 curl -s http://localhost:5000/api/dilifecycle | jq .
 ```
 
+#### H. Check Container Liveness & Readiness Probes
+```shell
+curl -i http://localhost:5000/health/live
+curl -i http://localhost:5000/health/ready
+```
+
+---
+
+### 6. Run with Docker & Docker Compose
+Build and run the multi-stage, non-root .NET container following all 5 .NET 8+ Docker best practices (port `8080`, `USER $APP_UID`, cached `dotnet restore`, exec-form `ENTRYPOINT`, and service-name networking):
+
+```shell
+# Build the production image
+docker build -t dotnetmastery-webapi .
+
+# Run mapping host port 5000 -> container port 8080 (.NET 8+ non-root default)
+docker run --rm -p 5000:8080 dotnetmastery-webapi
+
+# Or start Web API + PostgreSQL together with Compose service-name networking (Host=db)
+docker compose up --build
+```
+
 ---
 
 ## 📚 Topic Mapping to Documentation & Code
@@ -227,6 +257,7 @@ curl -s http://localhost:5000/api/dilifecycle | jq .
 | **OAuth 2.0 / JWT Authentication** | `src/DotNetMastery.WebApi/Security/JwtTokenService.cs` | `SecurityTests.cs` |
 | **OWASP Top 10 Mitigations** | `src/DotNetMastery.Core/Security/OwaspMitigations.cs` | `SecurityTests.cs` |
 | **Password Hashing (PBKDF2)** | `src/DotNetMastery.Core/Security/PasswordHasher.cs` | `SecurityTests.cs` |
+| **Docker & Containers (5 Pitfalls, Compose, Probes)** | `Dockerfile`, `docker-compose.yml`, `src/DotNetMastery.Cloud/Containers/DockerBestPracticesAnalyzer.cs` | `DockerTests.cs`, `WebApiTests.cs` |
 | **Web API Pipeline & Correlation IDs** | `src/DotNetMastery.WebApi/` | `WebApiTests.cs` |
 
 ---
@@ -237,4 +268,4 @@ When working with LLMs (Copilot, Gemini, Claude, Cursor) or extending this codeb
 - Review [AGENTS.md](file:///c:/repos/dotnet/AGENTS.md) for full architecture context and agent conventions.
 - Review [.github/copilot-instructions.md](file:///c:/repos/dotnet/.github/copilot-instructions.md) for style rules.
 - Enforce file-scoped namespaces, nullable reference types, and vertical LINQ style.
-- Ensure all 62 tests pass prior to submitting pull requests: `dotnet test DotNetMastery.sln`.
+- Ensure all 82 tests pass prior to submitting pull requests: `dotnet test DotNetMastery.sln`.

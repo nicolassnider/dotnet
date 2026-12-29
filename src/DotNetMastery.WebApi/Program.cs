@@ -3,7 +3,9 @@ using DotNetMastery.WebApi.Middleware;
 using DotNetMastery.WebApi.Security;
 using DotNetMastery.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +17,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Add Controllers & OpenAPI
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+// Container Graceful Shutdown: allow in-flight HTTP requests to drain on SIGTERM
+builder.Services.Configure<HostOptions>(options =>
+{
+    options.ShutdownTimeout = TimeSpan.FromSeconds(15);
+});
+
+// Container & Kubernetes Health Probes (/health/live and /health/ready)
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy("Web API is ready to accept traffic."), tags: ["ready"]);
 
 // Register OAuth / JWT Token Service
 var jwtTokenService = new JwtTokenService();
@@ -133,6 +145,17 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 // 9. Map Endpoints
 app.MapControllers();
 
+// Container Liveness & Readiness Probes (Kubernetes / Docker / ECS)
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+
 // Rate-limited demo endpoints
 app.MapGet("/api/rate-limited/fixed", () => Results.Ok(new { message = "Fixed window rate-limited endpoint reached successfully." }))
    .RequireRateLimiting("fixed");
@@ -144,7 +167,7 @@ app.MapGet("/", () => Results.Ok(new
 {
     title = ".NET Mastery API",
     status = "Healthy",
-    features = new[] { "OAuth2/OIDC", "OWASP_Headers", "CorrelationId", "RateLimiting", "DILifecycles", "ModelValidation", "SecureCORS" }
+    features = new[] { "OAuth2/OIDC", "OWASP_Headers", "CorrelationId", "RateLimiting", "DILifecycles", "ModelValidation", "SecureCORS", "HealthChecks", "DockerReady" }
 }));
 
 app.Run();

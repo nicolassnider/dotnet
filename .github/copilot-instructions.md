@@ -19,8 +19,9 @@ This repository is an educational and architectural reference solution implement
    - `DotNetMastery.Patterns`: The top 5 design patterns in .NET (DI, Factory Method, Repository, Strategy, Singleton).
    - `DotNetMastery.DataAndAsync`: Collections, LINQ optimizations (CountBy, OrderBy/ThenBy), the 11 Async Rules, and ValueTask hot-path caching.
    - `DotNetMastery.Performance`: Memory leak prevention, ArrayPool for LOH, Span<T> zero-allocation parsing.
-   - `DotNetMastery.Cloud`: Multi-cloud abstractions and client implementations for Azure, AWS, and GCP (Storage, Secrets, Messaging, Identity, K8s Health Checks).
-   - `DotNetMastery.WebApi`: ASP.NET Core request lifecycle, OAuth 2.0 / JWT authentication, OWASP security headers & mitigations (BOLA/IDOR, SSRF), custom Correlation ID middleware, secure CORS, native rate limiting, and DI lifecycles.
+   - `DotNetMastery.Cloud`: Multi-cloud abstractions and client implementations for Azure, AWS, and GCP (Storage, Secrets, Messaging, Identity, K8s Health Checks) plus Docker/Container best-practices diagnostics (`Containers/DockerBestPracticesAnalyzer.cs`).
+   - `DotNetMastery.WebApi`: ASP.NET Core request lifecycle, OAuth 2.0 / JWT authentication, OWASP security headers & mitigations (BOLA/IDOR, SSRF), custom Correlation ID middleware, secure CORS, native rate limiting, DI lifecycles, and container health probes (`/health/live`, `/health/ready`).
+   - Root container assets: `Dockerfile` (multi-stage, port 8080, `USER $APP_UID`, restore layer caching, exec-form `ENTRYPOINT`), `.dockerignore`, and `docker-compose.yml`.
    - `DotNetMastery.Cli`: Interactive console runner with micro-benchmarks.
    - `DotNetMastery.Tests`: xUnit tests for all features and WebApplicationFactory integration tests.
 

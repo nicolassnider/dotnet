@@ -1,0 +1,50 @@
+# Production-aligned Docker Compose setup for DotNetMastery.WebApi
+# Demonstrates container-to-container networking via service names (never localhost),
+# .NET 8+ port 8080 mapping, and healthcheck-gated startup ordering.
+
+services:
+  webapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dotnetmastery-webapi
+    ports:
+      # Map host port 5000 to container port 8080 (.NET 8+ non-root default)
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      # Use the Compose service name ('db'), NEVER 'localhost' inside a container
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=mastery;Username=postgres;Password=${POSTGRES_PASSWORD:-devpassword}"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - mastery-net
+
+  db:
+    image: postgres:17-alpine
+    container_name: dotnetmastery-db
+    environment:
+      POSTGRES_DB: mastery
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mastery"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - mastery-net
+
+volumes:
+  postgres_data:
+
+networks:
+  mastery-net:
+    driver: bridge

@@ -53,6 +53,14 @@ Colección consolidada de conceptos, buenas prácticas y preguntas frecuentes de
 - [Hashing Seguro de Contraseñas (PBKDF2)](#hashing-seguro-de-contraseñas-pbkdf2)
 - [Preguntas de Entrevista sobre OAuth y OWASP](#preguntas-de-entrevista-sobre-oauth-y-owasp)
 
+### Docker & Contenedores en .NET
+- [5 Errores Comunes al Llevar una API .NET a Docker](#5-errores-comunes-al-llevar-una-api-net-a-docker)
+- [Multi-Stage Builds, Caché de Capas y .dockerignore](#multi-stage-builds-caché-de-capas-y-dockerignore)
+- [Imágenes Base Oficiales y Chiseled (Distroless)](#imágenes-base-oficiales-y-chiseled-distroless)
+- [Docker Compose y Redes entre Contenedores](#docker-compose-y-redes-entre-contenedores)
+- [Graceful Shutdown (SIGTERM) y Contenedores con .NET SDK](#graceful-shutdown-sigterm-y-contenedores-con-net-sdk)
+- [Preguntas de Entrevista sobre Docker y Contenedores](#preguntas-de-entrevista-sobre-docker-y-contenedores)
+
 ### Ecosystem & Tooling
 - [Paquetes NuGet Recomendados](#paquetes-nuget-recomendados)
 
@@ -2198,6 +2206,243 @@ public class SecurityHeadersMiddleware
 
 ---
 
+## Docker y Contenedores en .NET
+
+Contenerizar una aplicación ASP.NET Core garantiza reproducibilidad entre desarrollo, CI/CD y producción. Sin embargo, muchos contenedores *"compilan, levantan y luego no responden o fallan en producción"* por configuraciones heredadas de versiones anteriores de .NET o malas prácticas en el `Dockerfile`.
+
+---
+
+### 5 Errores Comunes al Llevar una API .NET a Docker
+
+#### 01. Mapear el puerto 80 (`.NET 8+`)
+- **El problema:** Desde **.NET 8**, las imágenes oficiales de ASP.NET Core (`mcr.microsoft.com/dotnet/aspnet`) cambiaron el puerto por defecto de `80` a **`8080`** (`ASPNETCORE_HTTP_PORTS=8080`), ya que los usuarios sin privilegios (`non-root`) no pueden enlazar puertos privilegiados (< 1024) en Linux. Si mapeás el puerto 80, el contenedor arranca sin errores pero las peticiones HTTP nunca llegan.
+- **Solución:** Mapear al puerto `8080` (y declararlo con `EXPOSE 8080`).
+
+```bash
+# ❌ Error: en .NET 8+, la API no escucha en el puerto 80 por defecto
+docker run -p 5000:80 miapi
+
+# ✅ Correcto: mapear al puerto 8080
+docker run -p 5000:8080 miapi
+```
+
+#### 02. Correr la API como `root` (`Seguridad`)
+- **El problema:** Ejecutar el proceso `dotnet` como `root` amplifica drásticamente el impacto de cualquier vulnerabilidad RCE o escape de contenedor. Las imágenes oficiales desde .NET 8 ya incluyen un usuario sin privilegios llamado `app` con UID `1654` expuesto en la variable `$APP_UID`, pero **debe activarse explícitamente**.
+- **Solución:** Cambiar de usuario en la etapa final del `Dockerfile` mediante `USER $APP_UID`.
+
+```dockerfile
+# ❌ Peligroso: corre como root si no se declara USER
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet", "DotNetMastery.WebApi.dll"]
+
+# ✅ Seguro: activa el usuario no privilegiado provisto por Microsoft
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+WORKDIR /app
+EXPOSE 8080
+COPY --from=publish /app/publish .
+USER $APP_UID
+ENTRYPOINT ["dotnet", "DotNetMastery.WebApi.dll"]
+```
+
+> 💡 Usar `$APP_UID` (valor numérico `1654`) en lugar de `USER app` permite que Kubernetes valide `runAsNonRoot: true` sin fallar al resolver nombres de usuario en `/etc/passwd`.
+
+#### 03. Copiar todo el código antes del `dotnet restore` (`Caché de Capas`)
+- **El problema:** Docker cachea cada instrucción como una capa inmutable. Si ejecutás `COPY . .` antes de `RUN dotnet restore`, modificar una sola línea de código en cualquier archivo `.cs` invalida la capa de copia y obliga a restaurar **todos los paquetes NuGet desde cero** en cada build.
+- **Solución:** Copiar primero únicamente los archivos de configuración de solución/proyecto (`Directory.Build.props`, `*.csproj`), ejecutar `dotnet restore`, y recién después copiar el resto del código fuente.
+
+```dockerfile
+# ❌ Rompe el caché de Docker en cada cambio de código
+COPY . .
+RUN dotnet restore
+
+# ✅ Aprovecha el caché de capas de BuildKit: solo restaura si cambian dependencias
+COPY Directory.Build.props ./
+COPY src/DotNetMastery.WebApi/DotNetMastery.WebApi.csproj src/DotNetMastery.WebApi/
+RUN dotnet restore src/DotNetMastery.WebApi/DotNetMastery.WebApi.csproj
+COPY . .
+```
+
+#### 04. `ENTRYPOINT` sin corchetes (`Señales SIGTERM`)
+- **El problema:** Existen dos formas de escribir `ENTRYPOINT`:
+  - **Shell form** (`ENTRYPOINT dotnet MiApi.dll`): Docker envuelve el comando dentro de `/bin/sh -c "dotnet MiApi.dll"`. El shell queda como **PID 1** y suele **no reenviar la señal `SIGTERM`** al proceso hijo `dotnet`. Al detener o desplegar el contenedor (`docker stop` / rolling update en K8s), Docker espera 10 segundos y mata el proceso bruscamente con `SIGKILL` (exit code `137`), cortando requests en curso y corrompiendo trabajos en background.
+  - **Exec form** (`ENTRYPOINT ["dotnet", "MiApi.dll"]`): Ejecuta `dotnet` directamente como **PID 1**, recibiendo `SIGTERM` de inmediato y disparando el apagado elegante (*Graceful Shutdown*) de ASP.NET Core.
+
+```dockerfile
+# ❌ Shell form: /bin/sh es PID 1, SIGTERM puede no llegar → SIGKILL tras 10s
+ENTRYPOINT dotnet DotNetMastery.WebApi.dll
+
+# ✅ Exec form: dotnet es PID 1, recibe SIGTERM y cierra conexiones limpiamente
+ENTRYPOINT ["dotnet", "DotNetMastery.WebApi.dll"]
+```
+
+#### 05. Usar `localhost` en la cadena de conexión (`Red`)
+- **El problema:** Dentro de un contenedor Docker, `localhost` (`127.0.0.1`) apunta a la interfaz de loopback **del propio contenedor**, no a tu máquina host ni a otros contenedores (como PostgreSQL, SQL Server o Redis).
+- **Solución:** En Docker Compose o Kubernetes, conectarse usando el **nombre del servicio DNS interno** (por ejemplo `db`, `postgres`, `redis`). Solo para desarrollo local hacia un servicio que corre directamente en el host (fuera de Docker), usar `host.docker.internal`.
+
+```yaml
+# ❌ Error: busca la BD dentro del propio contenedor de la API
+ConnectionStrings__DefaultConnection: "Host=localhost;Port=5432;Database=app;Username=postgres;Password=secret"
+
+# ✅ Correcto: usa el nombre del servicio definido en docker-compose.yml
+ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=app;Username=postgres;Password=secret"
+```
+
+---
+
+### Multi-Stage Builds, Caché de Capas y `.dockerignore`
+
+Un **Multi-Stage Build** separa la imagen pesada de compilación (`dotnet/sdk`, ~800 MB) de la imagen liviana de ejecución (`dotnet/aspnet`, ~110–220 MB), eliminando compiladores, código fuente y herramientas innecesarias de la imagen final.
+
+```dockerfile
+# Stage 1: Restore & Build (SDK completo)
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /src
+
+# Copiar metadatos de proyecto primero para maximizar caché de NuGet
+COPY Directory.Build.props ./
+COPY src/DotNetMastery.Core/DotNetMastery.Core.csproj src/DotNetMastery.Core/
+COPY src/DotNetMastery.Patterns/DotNetMastery.Patterns.csproj src/DotNetMastery.Patterns/
+COPY src/DotNetMastery.DataAndAsync/DotNetMastery.DataAndAsync.csproj src/DotNetMastery.DataAndAsync/
+COPY src/DotNetMastery.WebApi/DotNetMastery.WebApi.csproj src/DotNetMastery.WebApi/
+RUN dotnet restore src/DotNetMastery.WebApi/DotNetMastery.WebApi.csproj
+
+# Copiar el código fuente y publicar sin recompilar restore
+COPY src/ src/
+RUN dotnet publish src/DotNetMastery.WebApi/DotNetMastery.WebApi.csproj \
+    -c Release \
+    -o /app/publish \
+    --no-restore
+
+# Stage 2: Runtime mínimo y seguro
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+WORKDIR /app
+
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+
+COPY --from=build /app/publish .
+USER $APP_UID
+ENTRYPOINT ["dotnet", "DotNetMastery.WebApi.dll"]
+```
+
+#### `.dockerignore` Esencial
+Sin `.dockerignore`, Docker envía carpetas `bin/`, `obj/`, `.git/` y `.vs/` al daemon de construcción, haciendo el contexto lento y filtrando artefactos locales o secretos:
+
+```gitignore
+**/.git
+**/.vs
+**/bin
+**/obj
+**/TestResults
+**/*.user
+Dockerfile*
+docker-compose*
+.env
+```
+
+---
+
+### Imágenes Base Oficiales y Chiseled (Distroless)
+
+| Imagen Base | Tamaño Aprox. | Shell (`/bin/sh`) | Caso de Uso Recomendado |
+|---|---|---|---|
+| `mcr.microsoft.com/dotnet/aspnet:11.0` (Debian/Ubuntu) | ~220 MB | Sí | Producción estándar con soporte completo de globalization (ICU) |
+| `mcr.microsoft.com/dotnet/aspnet:11.0-alpine` | ~110 MB | Sí (`ash`) | Imágenes livianas (requiere instalar `icu-libs` si usas culturas no invariantes) |
+| `mcr.microsoft.com/dotnet/aspnet:11.0-noble-chiseled` | ~105 MB | **No** | **Máxima seguridad en producción**: sin shell ni gestor de paquetes, superficie de ataque mínima, non-root por defecto |
+| `mcr.microsoft.com/dotnet/runtime-deps:11.0-noble-chiseled-aot` | ~25 MB | **No** | Microservicios compilados con **Native AOT** (`PublishAot=true`) y arranque en milisegundos |
+
+---
+
+### Docker Compose y Redes entre Contenedores
+
+Docker Compose crea automáticamente una red bridge dedicada donde cada servicio resuelve a los demás por su **nombre de servicio** vía DNS embebido:
+
+```yaml
+services:
+  webapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:8080" # Host 5000 -> Contenedor 8080 (.NET 8+)
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      # ✅ Usa el nombre del servicio 'db', nunca 'localhost'
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=mastery;Username=postgres;Password=${POSTGRES_PASSWORD:-devpassword}"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: mastery
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mastery"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+```
+
+> ⚠️ **Regla de Puertos en Compose:** No hace falta exponer `ports:` en el servicio `db` hacia el host en producción; los contenedores de la misma red se comunican internamente por `db:5432` sin abrir el puerto al exterior.
+
+---
+
+### Graceful Shutdown (`SIGTERM`) y Contenedores con .NET SDK
+
+#### 1. Manejo de `SIGTERM` en ASP.NET Core
+Al usar **exec form** (`ENTRYPOINT ["dotnet", "App.dll"]`), cuando Docker o Kubernetes envía `SIGTERM`, el host de .NET cancela `IHostApplicationLifetime.ApplicationStopping`, deja de aceptar nuevas conexiones y espera a que terminen los requests en vuelo (configurable vía `HostOptions.ShutdownTimeout`, por defecto 30s):
+
+```csharp
+// Configurar tiempo máximo de drenado de requests en Program.cs
+builder.Services.Configure<HostOptions>(options =>
+{
+    options.ShutdownTimeout = TimeSpan.FromSeconds(15);
+});
+```
+
+#### 2. Publicar Imágenes OCI sin `Dockerfile` (`.NET SDK Container Publish`)
+Desde .NET 7/8+, el SDK puede generar imágenes OCI directamente optimizadas, multi-arquitectura y con usuario non-root por defecto sin escribir un `Dockerfile`:
+
+```bash
+# Publica directamente al daemon local de Docker como imagen OCI
+dotnet publish src/DotNetMastery.WebApi/DotNetMastery.WebApi.csproj \
+    --os linux --arch x64 \
+    /t:PublishContainer \
+    -p:ContainerRepository=dotnetmastery-webapi \
+    -p:ContainerImageTag=1.0.0
+```
+
+---
+
+### Preguntas de Entrevista sobre Docker y Contenedores
+
+1. **¿Por qué las imágenes oficiales de .NET 8+ escuchan en el puerto 8080 en lugar del 80?**  
+   Para soportar ejecución segura como usuario sin privilegios (`non-root`). En Linux, solo `root` (o procesos con la capacidad `CAP_NET_BIND_SERVICE`) puede abrir puertos menores a 1024; cambiar el puerto por defecto a `8080` permite activar `USER $APP_UID` sin configuración extra.
+
+2. **¿Cuál es la diferencia entre `ENTRYPOINT ["dotnet", "App.dll"]` y `ENTRYPOINT dotnet App.dll`?**  
+   La forma *exec* (con corchetes JSON) lanza `dotnet` directamente como PID 1, permitiendo recibir señales POSIX como `SIGTERM` para realizar un apagado elegante. La forma *shell* ejecuta `/bin/sh -c`, donde el shell es PID 1 y frecuentemente no propaga `SIGTERM`, causando cortes abruptos con `SIGKILL` tras el timeout de Docker (10 segundos).
+
+3. **¿Por qué se copian los archivos `.csproj` antes que el resto del código fuente en un `Dockerfile`?**  
+   Para aprovechar el caché de capas de Docker. Mientras los paquetes y referencias en los `.csproj` no cambien, Docker reutiliza la capa ya restaurada de `dotnet restore` y solo reconstruye las capas posteriores al cambiar archivos `.cs`, reduciendo drásticamente los tiempos de build en CI/CD.
+
+4. **¿Por qué falla `Host=localhost` al conectar una API en Docker con una base de datos en otro contenedor?**  
+   Cada contenedor tiene su propio network namespace con su propia interfaz loopback (`127.0.0.1`). `localhost` apunta al propio contenedor de la API. Para hablar con otro contenedor en la misma red Docker/Compose se debe usar su nombre de servicio DNS (por ejemplo `Host=db`).
+
+5. **¿Qué ventaja tienen las imágenes *Chiseled* (distroless) de .NET en producción?**  
+   Eliminan el shell (`/bin/sh`, `bash`), gestores de paquetes (`apt`, `apk`) y utilidades del sistema operativo innecesarias. Esto reduce drásticamente el tamaño de la imagen (~50% menos), disminuye vulnerabilidades CVE y dificulta que un atacante ejecute comandos en el contenedor si logra comprometer la app.
+
+6. **¿Por qué se prefiere `USER $APP_UID` frente a `USER app` en Kubernetes?**  
+   Cuando un pod de Kubernetes tiene `securityContext.runAsNonRoot: true`, kubelet verifica el UID numérico declarado en la imagen. Si `USER` usa un nombre simbólico (`app`), Kubernetes no puede verificar estáticamente si corresponde al UID 0 (`root`) y rechaza iniciar el contenedor. `$APP_UID` se resuelve al entero `1654`, pasando la validación.
+
+---
+
 ## Paquetes NuGet Recomendados
 
 Selección consolidada de paquetes del ecosistema .NET para producción. Divididos por categoría según su función principal.
@@ -2482,6 +2727,18 @@ Password Hashing    → PBKDF2 (Rfc2898DeriveBytes) with CSPRNG salt & FixedTime
 SQL Injection       → FormattableString / Parameterized queries, NEVER string interpolation
 SSRF Mitigation     → Validate scheme (HTTPS only), block 127.0.0.1, private IPs & 169.254.169.254
 Security Headers    → X-Content-Type-Options: nosniff, X-Frame-Options: DENY, HSTS, CSP
+```
+
+### Docker & Contenedores (.NET 8+)
+
+```
+Puerto por defecto  → 8080 (ASPNETCORE_HTTP_PORTS=8080), mapear -p 5000:8080 (NO puerto 80)
+Non-Root Security   → USER $APP_UID (UID numérico 1654, compatible con K8s runAsNonRoot)
+Layer Caching       → COPY *.csproj + RUN dotnet restore ANTES de COPY . .
+Graceful Shutdown   → ENTRYPOINT ["dotnet", "App.dll"] (exec form → PID 1 recibe SIGTERM)
+Redes en Compose    → Usar nombre del servicio (Host=db), NUNCA localhost dentro del contenedor
+Imágenes Producción → Multi-stage build (sdk → aspnet / noble-chiseled) + .dockerignore
+SDK Publish         → dotnet publish /t:PublishContainer (imagen OCI sin Dockerfile)
 ```
 
 ### Ecosystem — Paquetes Clave
